@@ -14,7 +14,7 @@ window.KEN_CONFIG = {
   // RevenueCat: Project settings > API keys > the public app-specific keys (they start appl_ and goog_).
   revenuecat: {
     iosKey: 'appl_zghfsotmWVIqrMqBIpQkiDECXUS',
-    androidKey: '',
+    androidKey: 'goog_NTcmxlOPzoVsKVGfdTwaBRlEMbH',
     entitlement: 'ken_s_sushi_pro'  // RevenueCat entitlement for Ken's Club; attach kens_club_monthly to it
   },
 

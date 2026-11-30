@@ -28,5 +28,8 @@
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
     "esbuild": "^0.28.2"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
   }
 }

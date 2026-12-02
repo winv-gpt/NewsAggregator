@@ -638,6 +638,12 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 /* the level area never scrolls or zooms: a drag on the board stays on the board */
 /* App mode (the store app sets window.KEN_APP): prototype-only parts hide, app-only parts show */
 html.in-app [data-proto]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.phead .eyebrow.tight .eb-r{display:none}
+.mood{white-space:nowrap;font-variant-numeric:tabular-nums}
+.railnote .rn{white-space:nowrap}
+@media (max-width:440px){.railnote{white-space:normal;line-height:1.3}.railnote .rn{display:block;overflow:hidden;text-overflow:ellipsis}.railnote .rn-sep{display:none}}
+@media (max-width:380px){.railnote{font-size:12px}}
 .checklist{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;margin:0;font-size:13.5px;line-height:1.35}
 .checklist dt{font-weight:700;color:var(--ink-2)}
 .checklist dd{margin:0;overflow-wrap:anywhere}
@@ -676,8 +682,6 @@ html:not(.in-app) [data-app]{display:none!important}
 .pslot:not(.on){border:1.5px dashed rgba(107,78,42,.38)}
 .pslot svg{width:100%;height:100%;display:block;overflow:visible}
 .pslot.on svg{animation:pop .3s ease-out}
-.rl-s{display:none}
-@media (max-width:440px){.rl-l{display:none}.rl-s{display:inline}}
 .railnote.tight #pairsLeft{color:var(--busy-fg)}
 .railnote.short,.railnote.short b{color:var(--hot-fg)}
 /* Ken's lesson on the intro card (players who know the rules) */
@@ -986,7 +990,7 @@ html:not(.in-app) [data-app]{display:none!important}
           <span class="takings"><span class="streak" id="streak" hidden></span><small>Takings</small><span id="takings">¥0</span></span>
           <p class="eyebrow" id="eyebrow">Minarai · 36 tiles</p>
           <span class="metarow">
-            <span class="mood calm" id="mood" role="status">Calm</span><span class="rushnote" id="rushNote"></span>
+            <span class="mood calm" id="mood" aria-hidden="true">Calm</span><span class="sr-only" id="moodSr" role="status"></span>
             <button class="timer pausebtn" id="pauseBtn" aria-label="Pause service" aria-pressed="false"><svg class="i ic-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><svg class="i ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span id="timerText">0:00</span></button>
           </span>
           <p class="psub" id="psub" hidden></p>
@@ -1022,7 +1026,7 @@ html:not(.in-app) [data-app]{display:none!important}
 
         <div class="hud" id="hud">
           <div class="rail">
-            <p class="railnote" id="status"><b id="guestsLeft">10</b> <span class="rl-l">customers to serve</span><span class="rl-s">customers</span> · <b id="pairsLeft">0</b> <span class="rl-l">pairs of fish left</span><span class="rl-s">pairs</span></p>
+            <p class="railnote" id="status"><span class="rn"><b id="guestsLeft">10</b> <span id="guestsWord">customers to serve</span></span><span class="rn-sep"> · </span><span class="rn"><b id="pairsLeft">0</b> <span id="pairsWord">pairs of fish left</span></span></p>
             <div class="menu-pop" id="menuPop" hidden></div>
           </div>
           <div class="tools">
@@ -2533,6 +2537,9 @@ function parseDay(k){ const p = k.split('-').map(Number); return new Date(p[0], 
 function today(){ return dayKey(new Date()); }
 function fmt(s){ s = Math.max(0, s | 0); const m = Math.floor(s / 60), x = String(s % 60).padStart(2, '0'); return m + ':' + x; }
 function plural(k, one, many){ return k === 1 ? one : many; }
+// The level line shares its row with the mood badge and timer: when they leave too little room, the romaji rank
+// name steps aside (the kanji stays) so the customer count is never cut off.
+function fitEyebrow(){ const e = $('eyebrow'); if (!e) return; e.classList.remove('tight'); if (e.scrollWidth > e.clientWidth + 1) e.classList.add('tight'); }
 function money(x){ return '$' + (x > 0 && x < 1 ? x.toFixed(3) : x.toFixed(2)); }
 function yen(n){ return '¥' + Math.round(n).toLocaleString('en-US'); }
 function esc(s){ return String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[ch])); }
@@ -2649,7 +2656,6 @@ function openPuzzle(id){
   $('kenBtn').innerHTML = kenSvg('');
   renderAll();
   say(G.done ? (sp.kind === 'daily' ? "Today's Daily Kaiten is done. Come back tomorrow!" : 'This service is finished.') : 'Irasshaimase! Look around, then open the counter when you are ready.', 'happy', true);
-  $('howto').open = sp.kind === 'level' && sp.level <= 1;
   if (!G.done) showIntro(); else updateMood();
   save();
 }
@@ -2881,7 +2887,7 @@ function pickOrderFrom(exclude, strict){
 }
 function quota(){ return P.spec.guests || P.spec.stage.guests || 10; }
 function guestsLeft(){ return Math.max(0, quota() - (G.guestsDone || 0)); }
-function renderGuests(){ $('guestsLeft').textContent = guestsLeft(); renderSupply(); }
+function renderGuests(){ const n = guestsLeft(); $('guestsLeft').textContent = n; $('guestsWord').textContent = plural(n, 'customer', 'customers') + ' to serve'; renderSupply(); }
 // Every customer who leaves, happy or not, counts toward the quota. The last one closes the service.
 function guestDone(){
   G.guestsDone = (G.guestsDone || 0) + 1; renderGuests();
@@ -3048,7 +3054,7 @@ function sendPrep(){
 function renderSupply(){
   if (!G || !P) return;
   const pairs = Math.floor(G.gone.filter(x => !x).length / 2);
-  $('pairsLeft').textContent = pairs;
+  $('pairsLeft').textContent = pairs; $('pairsWord').textContent = plural(pairs, 'pair', 'pairs') + ' of fish left';
   const st = $('status');
   if (!svc || G.done){ st.classList.remove('tight', 'short'); return; }
   const ready = svc.plates.length + svc.prep.length + (svc.prepComing || 0) + Object.keys(svc.coming).reduce((a, k) => a + (svc.coming[k] || 0), 0);
@@ -3219,21 +3225,25 @@ function beltCash(text, x, lost){ const sp = document.createElement('span'); sp.
 function updateMood(){
   const el = $('mood');
   let m = 'calm', label = 'Calm';
-  if (!svc || G.done){ el.className = 'mood calm'; el.textContent = G && G.done ? 'Closed' : 'Calm'; $('rushNote').textContent = ''; return; }
+  if (!svc || G.done){ el.className = 'mood calm'; el.textContent = G && G.done ? 'Closed' : 'Calm'; fitEyebrow(); return; }
   const waiting = svc.seats.filter(s => s.cust && s.cust.state === 'wait');
   let worst = null;
   waiting.forEach(s => { if (!worst || s.cust.left / s.cust.max < worst.cust.left / worst.cust.max) worst = s; });
   if (svc.phase === 'rush'){ m = 'rush'; label = 'Rush hour'; }
-  else if (worst && worst.cust.left / worst.cust.max < .3){ m = 'impatient'; label = 'Getting impatient'; }
+  else if (worst && worst.cust.left / worst.cust.max < .3){ m = 'impatient'; label = 'Impatient'; }
   else if (waiting.length >= 3 || (svc.phase === 'busy' && waiting.length >= 2)){ m = 'busy'; label = 'Busy'; }
   if (m !== svc.moodShown){
-    svc.moodShown = m; el.className = 'mood ' + m; el.textContent = label;
+    svc.moodShown = m; $('moodSr').textContent = m === 'impatient' ? 'Customers are getting impatient' : label;
     if (m === 'calm' && svc.clock > 4) say('It is calm right now. A good moment to plan ahead and clear the tall stacks.', 'happy', true);
     if (m === 'impatient' && worst){ say('Seat ' + (svc.seats.indexOf(worst) + 1) + ' is getting impatient. They want ' + low(worst.cust.order) + (teaLeft() ? '. Tap the teacup over them to pour a cup.' : '.'), 'worry', true); if (teaLeft()) pulse('teaBtn'); }
     if (m === 'busy') say('Customers are coming in. Keep plates moving on the belt.', 'focus', true);
   }
-  const until = svc.rushAt - svc.clock;
-  $('rushNote').textContent = rushOn() && svc.phase !== 'rush' && until > 0 && until < 15 ? 'Rush in ' + Math.ceil(until) + 's' : svc.phase === 'rush' ? 'Ends in ' + Math.max(0, Math.ceil(svc.rushEnd - svc.clock)) + 's' : '';
+  const until = svc.rushAt - svc.clock, soon = m !== 'rush' && m !== 'impatient' && rushOn() && until > 0 && until < 15;
+  const text = m === 'rush' ? 'Rush hour · ' + Math.max(0, Math.ceil(svc.rushEnd - svc.clock)) + 's' : soon ? 'Rush in ' + Math.ceil(until) + 's' : label;
+  const cls = 'mood ' + (soon ? 'busy' : m);
+  if (el.className !== cls) el.className = cls;
+  if (el.textContent !== text){ el.textContent = text; fitEyebrow(); }
+  if (soon && !svc.soonSaid){ svc.soonSaid = 1; $('moodSr').textContent = 'Rush hour is coming'; }
 }
 
 // ---------- Omakase orders (the guest leaves the choice to Ken) ----------
@@ -4125,11 +4135,13 @@ function renderTakings(){ const v = G ? G.rev : 0; $('takings').textContent = (v
 function renderHead(){
   const sp = P.spec, st = sp.stage;
   if (sp.kind === 'level'){
-    $('eyebrow').textContent = st.kanji + ' ' + st.name + ' · ' + quota() + ' customers';
+    $('eyebrow').innerHTML = esc(st.kanji) + '<span class="eb-r"> ' + esc(st.name) + '</span> · ' + quota() + ' ' + plural(quota(), 'customer', 'customers');
+    fitEyebrow();
     $('ptitle').textContent = 'Level ' + sp.level;
     $('psub').textContent = st.to === Infinity ? st.skill + '. New boards keep coming.' : 'Level ' + (sp.level - st.from + 1) + ' of ' + (st.to - st.from + 1) + ' as ' + st.name + '. ' + st.skill + '.';
   } else {
     $('eyebrow').textContent = 'Daily Kaiten #' + dailyNo(sp.date) + ' · ' + P.tiles.length + ' tiles';
+    fitEyebrow();
     $('ptitle').textContent = parseDay(sp.date).toLocaleDateString(undefined, {weekday:'long', day:'numeric', month:'long'});
     $('psub').textContent = 'Every player gets this board today, so takings compare fairly. Mondays are small, weekends stack up high.';
   }
@@ -4644,6 +4656,9 @@ function bind(){
   let lastW = 0;
   if (window.ResizeObserver) new ResizeObserver(() => { const w = $('stack').clientWidth; if (w === lastW) return; lastW = w; layoutBoard(); if (svc) positionPlates(); }).observe($('stack'));
   window.addEventListener('resize', () => { layoutBoard(); if (svc) positionPlates(); });
+  // the level line's room changes with the mood badge, the screen width and the fonts arriving
+  if (window.ResizeObserver) new ResizeObserver(() => fitEyebrow()).observe($('eyebrow'));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitEyebrow);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutBoard);
 }
 function syncCfg(){ [['cfgPatience', 'patience'], ['cfgRush', 'rush'], ['cfgMenu', 'menu'], ['cfgWaste', 'waste'], ['cfgCatch', 'catchMult'], ['cfgReview', 'review'], ['cfgInter', 'interEvery'], ['cfgReward', 'rewardWasabi'], ['cfgEcpmR', 'ecpmR'], ['cfgEcpmI', 'ecpmI'], ['cfgShare', 'sharePct']].forEach(([id, k]) => { $(id).value = String(S.cfg[k]); }); }

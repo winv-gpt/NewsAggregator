@@ -484,7 +484,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 @media (max-width:420px){.intro-top{grid-template-columns:96px minmax(0,1fr)}.intro-ken{width:96px}.menu-items{grid-template-columns:1fr}}
 /* ---------- One-screen play layout ----------
    Header, level line, restaurant, board and the HUD all fit the viewport; the board takes whatever height is left. */
-#vhProbe{position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none}
+#vhProbe{position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;padding-bottom:var(--sab,env(safe-area-inset-bottom,0px));visibility:hidden;pointer-events:none}
 .app{padding-block:10px 40px;gap:10px}
 .top{flex-wrap:nowrap}
 .brand{min-width:0}
@@ -547,7 +547,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 .tool{width:56px;padding:5px 2px;justify-content:center;background:var(--surface);box-shadow:var(--shadow);font-size:11px}
 .tool svg{width:20px;height:20px}
 .skills{margin-top:4px}
-.toast{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;pointer-events:none}
+.toast{top:calc(10px + var(--sat,env(safe-area-inset-top,0px)));bottom:auto;pointer-events:none}
+.scrim{padding-top:max(16px,calc(var(--sat,env(safe-area-inset-top,0px)) + 8px));padding-bottom:max(16px,var(--sab,env(safe-area-inset-bottom,0px)))}
 [hidden]{display:none!important}
 .notegames{list-style:none;margin:12px 0 14px;padding:0;display:flex;flex-direction:column;gap:2px}
 .notegames li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:center;padding:7px 8px;border-radius:10px}
@@ -636,8 +637,13 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 .pausebtn.on .ic-play{display:inline}
 /* the level area never scrolls or zooms: a drag on the board stays on the board */
 /* App mode (the store app sets window.KEN_APP): prototype-only parts hide, app-only parts show */
-html.app [data-proto]{display:none!important}
-html:not(.app) [data-app]{display:none!important}
+html.in-app [data-proto]{display:none!important}
+.checklist{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;margin:0;font-size:13.5px;line-height:1.35}
+.checklist dt{font-weight:700;color:var(--ink-2)}
+.checklist dd{margin:0;overflow-wrap:anywhere}
+.checklist dd.bad{color:var(--bad);font-weight:600}
+.shop-legal + .shop-legal{margin-top:0}
+html:not(.in-app) [data-app]{display:none!important}
 .clubcard .cl-terms{margin:8px 0 0;font-size:11px;line-height:1.45;color:#C9D3E6}.clubcard .cl-terms a{color:#F7E7B4}
 .shop-legal{text-align:center}.shop-legal a,.shop-legal .linkbtn{color:var(--ink-2)}
 .stage.locked{opacity:.55;cursor:default}.stage.locked:hover{background:none}
@@ -1246,6 +1252,18 @@ html:not(.app) [data-app]{display:none!important}
     </ul>
     <p class="fine" data-proto>Prototype: purchases are simulated and nothing is charged.</p>
     <p class="fine shop-legal" data-app><button class="linkbtn" id="restoreBtn" type="button">Restore purchases</button> · <a id="termsLink" target="_blank" rel="noopener">Terms of Use</a> · <a id="privacyLink" target="_blank" rel="noopener">Privacy Policy</a><span id="adPrivacyWrap" hidden> · <button class="linkbtn" id="adPrivacyBtn" type="button">Ad privacy choices</button></span></p>
+    <p class="fine shop-legal" data-app><button class="linkbtn" id="checkBtn" type="button">Shop or ads not working?</button></p>
+  </section>
+  <section class="sheet" id="sheetCheck" role="dialog" aria-modal="true" aria-labelledby="checkTitle" hidden>
+    <div class="sheet-head">
+      <div><h2 id="checkTitle">Shop and ads check</h2><p class="sub">If something isn’t working, include a screenshot of this when you contact support.</p></div>
+      <button class="x" id="checkClose" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <dl class="checklist" id="checkList"></dl>
+    <div class="actions">
+      <button class="btn ghost" id="checkCopy">Copy details</button>
+      <button class="btn primary" id="checkAgain">Check again</button>
+    </div>
   </section>
 
   <section class="sheet lgsheet" id="sheetLeague" role="dialog" aria-modal="true" aria-labelledby="lgTitle" hidden>
@@ -1308,7 +1326,7 @@ html:not(.app) [data-app]{display:none!important}
 // The store app (Capacitor) sets window.KEN_APP before this script runs, with real purchases, ads and links.
 // The web page doesn't, and everything below falls back to the prototype's simulated versions.
 const APP = window.KEN_APP || null;
-if (APP) document.documentElement.classList.add('app');
+if (APP) document.documentElement.classList.add('in-app');
 function appLink(){ return APP && APP.link ? APP.link : '[app link]'; }
 
 /*GEN-START*/
@@ -2658,7 +2676,8 @@ function layoutBoard(){
   // The whole service fits one screen: the tray takes the height left between the restaurant and the bottom HUD.
   const vh = $('vhProbe').offsetHeight || window.innerHeight;
   const top = tray.getBoundingClientRect().top + window.scrollY;
-  const availH = vh - top - $('hud').offsetHeight - 18 - padY;
+  const sab = parseFloat(getComputedStyle($('vhProbe')).paddingBottom) || 0; // iPhone home indicator
+  const availH = vh - top - $('hud').offsetHeight - 18 - padY - sab;
   const uw = (W - 2) / (Wh + (Z + 1) * k), uv = (availH - 4) / (Hh * ratio + (Z + 1) * k);
   const u = Math.min(uw, Math.max(uv, 14)), e = u * k, uh = u * ratio;
   const bh = Math.ceil(Hh * uh + (Z + 1) * e + 4);
@@ -4170,7 +4189,7 @@ function renderAll(){ renderResto(); applyDecor(); renderSound(); renderStreak()
 
 // ---------- Sheets ----------
 let openId = null, closable = true, lastFocus = null;
-const SHEETS = ['sheetCatch', 'sheetWin', 'sheetFail', 'sheetFish', 'sheetShop', 'sheetAd', 'sheetStarter', 'sheetLeague', 'sheetNotify'];
+const SHEETS = ['sheetCatch', 'sheetWin', 'sheetFail', 'sheetFish', 'sheetShop', 'sheetAd', 'sheetStarter', 'sheetLeague', 'sheetNotify', 'sheetCheck'];
 function openSheet(id, canClose){
   lastFocus = document.activeElement;
   $('scrim').hidden = false;
@@ -4520,6 +4539,26 @@ function bind(){
     if (L.terms) $('termsLink').href = L.terms; else $('termsLink').hidden = true;
     if (L.privacy) $('privacyLink').href = L.privacy; else $('privacyLink').hidden = true;
     $('adPrivacyBtn').addEventListener('click', () => { if (APP.ads && APP.ads.privacyChoices) APP.ads.privacyChoices.show().catch(() => toast('Ad privacy choices can’t open right now. Try again in a moment.')); });
+    // Shop and ads check: what the store, AdMob and the rankings server answered, in plain words
+    let checkText = '';
+    const runCheck = () => {
+      const box = $('checkList');
+      box.innerHTML = '<dt>Checking</dt><dd>Asking the store and the ad network. This can take a few seconds…</dd>';
+      $('checkAgain').disabled = true; checkText = '';
+      (APP.check ? APP.check() : Promise.reject(new Error('not available in this version'))).then(rows => {
+        checkText = rows.map(r => r[0] + ': ' + r[1]).join('\n');
+        box.innerHTML = rows.map(r => '<dt>' + esc(r[0]) + '</dt><dd' + (r[2] ? ' class="bad"' : '') + '>' + esc(r[1]) + '</dd>').join('');
+      }, e => { box.innerHTML = '<dt>Check</dt><dd class="bad">' + esc((e && e.message) || 'didn’t run') + '</dd>'; })
+        .then(() => { $('checkAgain').disabled = false; });
+    };
+    $('checkBtn').addEventListener('click', () => { openSheet('sheetCheck', true); runCheck(); });
+    $('checkAgain').addEventListener('click', runCheck);
+    $('checkClose').addEventListener('click', closeSheet);
+    $('checkCopy').addEventListener('click', () => {
+      if (!checkText) return;
+      const done = () => toast('Copied.'), fail = () => toast('Couldn’t copy. Take a screenshot instead.');
+      try { navigator.clipboard.writeText(checkText).then(done, fail); } catch (e) { fail(); }
+    });
     $('restoreBtn').addEventListener('click', () => {
       if (!APP.store) return;
       toast('Checking your purchases…');

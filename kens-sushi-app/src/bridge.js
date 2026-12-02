@@ -27,6 +27,16 @@ const Filesystem = T ? T.Filesystem : FilesystemPlugin, Purchases = T ? T.Purcha
 const native = T ? true : Capacitor.isNativePlatform();
 const platform = T ? T.platform : Capacitor.getPlatform();   // 'ios', 'android' or 'web'
 const log = (...a) => { if (CFG.debug) console.log('[ken]', ...a); };
+// What went wrong, in one line: Capacitor errors carry a code, RevenueCat adds a readable code and the store's own reason.
+const why = e => {
+  if (!e) return 'no details';
+  const d = e.data || {};
+  const parts = [e.code != null && e.code !== '' ? 'code ' + e.code : '', d.readableErrorCode || e.readableErrorCode, e.message || (typeof e === 'string' ? e : ''), d.underlyingErrorMessage || e.underlyingErrorMessage];
+  return [...new Set(parts.filter(Boolean).map(String))].join(' · ').slice(0, 300) || 'no details';
+};
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('no answer after ' + ms / 1000 + ' s')), ms))]);
+// The shop and ads check (Shop › "Shop or ads not working?") reads these.
+const diag = { store: { state: 'off' }, ads: { state: 'off' }, cloud: { state: 'off' } };
 
 // ---------- Saves ----------
 // The game keeps its save in localStorage. iOS may clear a web view's storage when the phone runs low on space,
@@ -71,16 +81,27 @@ function makeStore(){
     const on = !!(info && info.entitlements && info.entitlements.active && info.entitlements.active[entitlement]);
     if (on !== club){ club = on; listeners.forEach(f => { try { f({ club }); } catch (e) {} }); }
   };
-  const start = async () => {
-    if (!native || !key) throw new Error('store not configured');
-    await Purchases.configure({ apiKey: key });
+  const D = diag.store;
+  // Asks the store for every product again, so products that appear later (App Store Connect can take a while) are picked up
+  const loadProducts = async () => {
     const ids = Object.values(PRODUCT_IDS);
     const [one, sub] = await Promise.all([
       Purchases.getProducts({ productIdentifiers: ids.filter(i => i !== PRODUCT_IDS.plus), type: 'NON_SUBSCRIPTION' }),
       Purchases.getProducts({ productIdentifiers: [PRODUCT_IDS.plus], type: 'SUBSCRIPTION' })
     ]);
     [...one.products, ...sub.products].forEach(p => { products[p.identifier] = p; });
-    setClub((await Purchases.getCustomerInfo()).customerInfo);
+    const have = Object.keys(products).map(k => k.split(':')[0]);
+    D.found = ids.filter(i => have.includes(i)); D.missing = ids.filter(i => !have.includes(i));
+  };
+  const start = async () => {
+    if (!native || !key){ D.state = 'not set up'; throw new Error('store not configured'); }
+    D.state = 'starting'; D.error = '';
+    try {
+      await within(Purchases.configure({ apiKey: key }), 20000);
+      await within(loadProducts(), 20000);
+      setClub((await within(Purchases.getCustomerInfo(), 20000)).customerInfo);
+    } catch (e) { D.state = 'error'; D.error = why(e); throw e; }
+    D.state = 'ready';
     Purchases.addCustomerInfoUpdateListener(setClub);
     listeners.forEach(f => { try { f({ club }); } catch (e) {} });   // prices are in: let the shop redraw
     log('store ready', Object.keys(products));
@@ -90,11 +111,32 @@ function makeStore(){
   return {
     price: sku => { const p = find(sku); return p ? p.priceString : null; },
     buy: async sku => {
-      await whenReady();
-      const p = find(sku);
-      if (!p) throw new Error('product not found: ' + sku);
-      try { setClub((await Purchases.purchaseStoreProduct({ product: p })).customerInfo); return true; }
-      catch (e) { if (e && (e.userCancelled || String(e.code) === '1')) return false; throw e; }
+      const id = PRODUCT_IDS[sku];
+      D.lastBuy = id + ': starting'; D.lastBuyBad = false;
+      try { await whenReady(); } catch (e) { D.lastBuy = id + ': the shop couldn’t start (' + why(e) + ')'; D.lastBuyBad = true; throw e; }
+      let p = find(sku);
+      if (!p){ await loadProducts().catch(() => {}); p = find(sku); }
+      if (!p){ D.lastBuy = id + ': the store didn’t return this product'; D.lastBuyBad = true; throw new Error('product not found: ' + sku); }
+      try { setClub((await Purchases.purchaseStoreProduct({ product: p })).customerInfo); D.lastBuy = id + ': bought'; return true; }
+      catch (e) {
+        if (e && (e.userCancelled || (e.data && e.data.userCancelled) || String(e.code) === '1')){ D.lastBuy = id + ': cancelled'; return false; }
+        D.lastBuy = id + ': ' + why(e); D.lastBuyBad = true; throw e;
+      }
+    },
+    recheck: async () => { await whenReady(); if (D.missing && D.missing.length) await loadProducts(); },
+    rows: () => {
+      const r = [];
+      if (D.state === 'not set up') r.push(['Shop', 'not set up in this build', true]);
+      else if (D.state === 'error') r.push(['Shop', 'couldn’t start: ' + D.error, true]);
+      else if (D.state !== 'ready') r.push(['Shop', 'still starting', true]);
+      else {
+        const total = Object.keys(PRODUCT_IDS).length;
+        r.push(['Products', D.found.length + ' of ' + total + ' found', D.found.length < total]);
+        if (D.missing.length) r.push(['Missing', D.missing.join(', '), true]);
+        r.push(['Ken’s Club', club ? 'active' : 'not active']);
+      }
+      if (D.lastBuy) r.push(['Last purchase', D.lastBuy, !!D.lastBuyBad]);
+      return r;
     },
     restore: async () => { await whenReady(); setClub((await Purchases.restorePurchases()).customerInfo); return { club: !!club }; },
     onChange: f => { listeners.push(f); if (club !== null) f({ club }); }
@@ -110,17 +152,26 @@ const TEST_UNITS = {
 function makeAds(){
   const am = CFG.admob || {}, units = Object.assign({}, TEST_UNITS[platform] || {}, am.test ? {} : (am[platform] || {}));
   let started = null, privacyRequired = false;
+  const D = diag.ads;
+  D.test = !!am.test;
   const start = () => (started = started || (async () => {
-    if (!native) throw new Error('ads need the app');
-    await AdMob.initialize({ initializeForTesting: !!am.test });
+    if (!native){ D.state = 'not in the app'; throw new Error('ads need the app'); }
+    D.state = 'starting'; D.error = '';
+    try { await within(AdMob.initialize({ initializeForTesting: !!am.test }), 20000); }
+    catch (e) { D.state = 'error'; D.error = why(e); throw e; }
+    D.state = 'ready';
     // Europe and the UK: Google's consent form (UMP). Then, on iOS, Apple's tracking prompt.
     try {
       const info = await AdMob.requestConsentInfo();
       privacyRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';   // the shop then offers "Ad privacy choices"
-      if (info.isConsentFormAvailable && info.status === 'REQUIRED') await AdMob.showConsentForm();
-    } catch (e) { log('consent', e); }
+      D.consent = String(info.status || 'unknown').toLowerCase().replace(/_/g, ' ');
+      if (info.isConsentFormAvailable && info.status === 'REQUIRED'){ const r = await AdMob.showConsentForm(); D.consent = String((r && r.status) || 'form shown').toLowerCase().replace(/_/g, ' '); }
+    } catch (e) { D.consent = 'error: ' + why(e); log('consent', e); }
     if (platform === 'ios'){
-      try { const t = await AdMob.trackingAuthorizationStatus(); if (t.status === 'notDetermined') await AdMob.requestTrackingAuthorization(); } catch (e) { log('tracking', e); }
+      try {
+        const t = await AdMob.trackingAuthorizationStatus(); D.tracking = t.status;
+        if (t.status === 'notDetermined'){ await AdMob.requestTrackingAuthorization(); D.tracking = (await AdMob.trackingAuthorizationStatus()).status; }
+      } catch (e) { D.tracking = 'error: ' + why(e); log('tracking', e); }
     }
   })().catch(e => { started = null; throw e; }));
   // One ad at a time: resolves 'rewarded' (watched to the end), 'closed' (closed early) or 'failed'.
@@ -130,19 +181,35 @@ function makeAds(){
     return new Promise(resolve => {
       let earned = false, done = false;
       const handles = [];
-      const finish = r => { if (done) return; done = true; handles.forEach(h => h.then(x => x.remove()).catch(() => {})); resolve(r); };
+      const finish = r => { if (done) return; done = true; handles.forEach(h => Promise.resolve(h).then(x => x.remove()).catch(() => {})); if (r !== 'failed') D.last = kind + ' ad: ' + r; D.lastBad = r === 'failed'; resolve(r); };
+      const failed = what => e => { D.last = kind + ' ad: ' + what + ' (' + why(e) + ')'; finish('failed'); };
       if (R) handles.push(AdMob.addListener(E.Rewarded, () => { earned = true; }));
       handles.push(AdMob.addListener(E.Dismissed, () => finish(R ? (earned ? 'rewarded' : 'closed') : 'closed')));
-      handles.push(AdMob.addListener(E.FailedToShow, () => finish('failed')));
+      handles.push(AdMob.addListener(E.FailedToShow, failed('couldn’t show')));
       const opts = { adId: units[kind], isTesting: !!am.test };
       (R ? AdMob.prepareRewardVideoAd(opts).then(() => AdMob.showRewardVideoAd()) : AdMob.prepareInterstitial(opts).then(() => AdMob.showInterstitial()))
-        .catch(() => finish('failed'));
-      setTimeout(() => finish(earned ? 'rewarded' : 'failed'), 120000);   // never leave the game waiting
+        .catch(failed('didn’t play'));
+      setTimeout(() => { if (!done && !earned) D.last = kind + ' ad: no answer after 2 minutes'; finish(earned ? 'rewarded' : 'failed'); }, 120000);   // never leave the game waiting
     });
   };
-  if (native) setTimeout(() => start().catch(e => log('ads unavailable', e && e.message)), 1500);
+  if (native) setTimeout(() => start().catch(e => log('ads unavailable', e && e.message)), 1500); else D.state = 'not in the app';
+  // For the check: load a rewarded ad without showing it
+  const tryLoad = async () => {
+    try { await within(start(), 20000); } catch (e) { return; }
+    try { await within(AdMob.prepareRewardVideoAd({ adId: units.rewarded, isTesting: !!am.test }), 20000); D.trial = 'a rewarded ad loaded'; D.trialBad = false; }
+    catch (e) { D.trial = 'no ad loaded (' + why(e) + ')'; D.trialBad = true; }
+  };
   return {
-    show: kind => play(kind).catch(() => 'failed'),
+    show: kind => play(kind).catch(e => { D.last = kind + ' ad: ' + why(e); D.lastBad = true; return 'failed'; }),
+    tryLoad,
+    rows: () => {
+      const r = [['Ads', D.state === 'ready' ? 'started' + (D.test ? ' · Google test ads' : '') : D.state === 'error' ? 'couldn’t start: ' + D.error : D.state === 'starting' ? 'still starting' : D.state, D.state !== 'ready']];
+      if (D.trial) r.push(['Ad test', D.trial, !!D.trialBad]);
+      if (D.last) r.push(['Last ad', D.last, !!D.lastBad]);
+      if (platform === 'ios') r.push(['Tracking', D.tracking || 'not asked yet']);
+      if (D.consent) r.push(['Consent', D.consent]);
+      return r;
+    },
     privacyChoices: { available: () => privacyRequired, show: async () => { await start(); await AdMob.showPrivacyOptionsForm(); } }
   };
 }
@@ -159,9 +226,10 @@ function makeCloud(){
   const auth = initializeAuth(app, { persistence: indexedDBLocalPersistence });
   const fs = getFirestore(app);
   const names = {};
+  diag.cloud.state = 'signing in';
   const uid = new Promise((resolve, reject) => {
-    const off = onAuthStateChanged(auth, u => { if (u){ off(); resolve(u.uid); } });
-    signInAnonymously(auth).catch(e => { off(); reject(e); });
+    const off = onAuthStateChanged(auth, u => { if (u){ off(); diag.cloud.state = 'connected'; resolve(u.uid); } });
+    signInAnonymously(auth).catch(e => { off(); diag.cloud.state = 'error'; diag.cloud.error = why(e); reject(e); });
   });
   const remember = docs => docs.forEach(d => { const n = d.data().name; if (n) names[d.id] = n; });
   const db = {
@@ -212,6 +280,20 @@ async function boot(){
     links,
     store: makeStore(),
     ads: makeAds()
+  };
+  // Shop › "Shop or ads not working?": rows of [label, value, problem?]
+  window.KEN_APP.check = async () => {
+    const { store, ads } = window.KEN_APP;
+    let info = null;
+    try { info = native ? await within(App.getInfo(), 3000) : null; } catch (e) {}
+    await Promise.all([within(store.recheck(), 25000).catch(() => {}), within(ads.tryLoad(), 25000).catch(() => {})]);
+    const C = diag.cloud;
+    return [
+      ['App', (platform === 'ios' ? 'iPhone' : platform === 'android' ? 'Android' : platform) + (info ? ' · ' + info.version + ' (' + info.build + ')' : '')],
+      ...store.rows(), ...ads.rows(),
+      ['Rankings', C.state === 'error' ? 'couldn’t connect: ' + C.error : C.state, C.state !== 'connected'],
+      ['Checked', new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC']
+    ];
   };
   // The game looks for the notifications plugin on Capacitor.Plugins
   if (window.Capacitor && window.Capacitor.Plugins && !window.Capacitor.Plugins.LocalNotifications) window.Capacitor.Plugins.LocalNotifications = LocalNotifications;

@@ -4,7 +4,10 @@
 //  B. A pretend iPhone, with stand-ins for the native plugins: the save comes back from app storage, the store's
 //     prices show, purchases grant only on success, Ken's Club follows the subscription (and restores), rewarded
 //     ads pay only when watched to the end, the consent and tracking prompts are asked, Android's back button
-//     closes sheets, and the share picture goes to the share sheet.
+//     closes sheets, the share picture goes to the share sheet, and the shop and ads check reports what the store
+//     and the ad network answered.
+//  D. An iPhone 15 Pro Max's Dynamic Island and home bar (59 px and 34 px): the top bar, the Shop button, the sheets
+//     and the board all stay clear of them.
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
 const WWW = path.join(__dirname, '..', 'www');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain' };
@@ -34,7 +37,7 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     await p.route('**/app-config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.KEN_CONFIG = {links: {}, revenuecat: {}, admob: {test: true}, firebase: null};' }));   // nothing configured
     await p.goto(base); await p.waitForTimeout(2500);
     const ui = await p.evaluate(() => ({
-      app: document.documentElement.classList.contains('app'),
+      app: document.documentElement.classList.contains('in-app'),
       protoShown: [...document.querySelectorAll('[data-proto]')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.textContent.trim().slice(0, 40)),
       text: document.body.innerText,
       fonts: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '') + ' ' + f.weight)
@@ -82,7 +85,7 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
         Filesystem: { writeFile: async o => { L('write', o.path); return { uri: 'file:///cache/' + o.path }; } },
         Purchases: {
           configure: async o => L('rc.configure', o.apiKey),
-          getProducts: async ({ productIdentifiers }) => ({ products: productIdentifiers.map(id => ({ identifier: id, priceString: PRICES[id] })) }),
+          getProducts: async ({ productIdentifiers }) => ({ products: productIdentifiers.filter(id => !(window.__missing || []).includes(id)).map(id => ({ identifier: id, priceString: PRICES[id] })) }),
           getCustomerInfo: async () => ({ customerInfo: info() }),
           addCustomerInfoUpdateListener: async fn => { window.__rcListener = fn; return 'cb'; },
           purchaseStoreProduct: async ({ product }) => {
@@ -102,7 +105,7 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
           trackingAuthorizationStatus: async () => ({ status: 'notDetermined' }),
           requestTrackingAuthorization: async () => L('tracking'),
           addListener: (ev, fn) => { (handlers[ev] = handlers[ev] || []).push(fn); return Promise.resolve({ remove: () => { handlers[ev] = handlers[ev].filter(x => x !== fn); } }); },
-          prepareRewardVideoAd: async () => L('ads.prepare.rewarded'),
+          prepareRewardVideoAd: async () => { L('ads.prepare.rewarded'); if (window.__loadFail) throw { code: '1', message: 'Request Error: No ad to show.' }; },
           showRewardVideoAd: async () => {
             const m = window.__adMode || 'watch';
             if (m === 'fail') throw new Error('no fill');
@@ -164,6 +167,22 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     const inter = await p.evaluate(() => window.KEN_APP.ads.show('interstitial'));
     ok(inter === 'closed', 'an ad between levels plays and returns', inter);
 
+    // the shop and ads check
+    const check = async () => {
+      for (let i = 0; i < 20; i++){ await p.waitForTimeout(300); const t = await p.evaluate(() => document.getElementById('checkList').innerText); if (!/^Checking/.test(t)) break; }
+      return p.evaluate(() => ({ text: document.getElementById('checkList').innerText.replace(/\n+/g, ' | '), bad: [...document.querySelectorAll('#checkList dd.bad')].map(d => d.previousElementSibling.textContent) }));
+    };
+    await openShop(p); await p.click('#checkBtn');
+    let ck = await check();
+    ok(/Products \| 8 of 8 found/.test(ck.text) && /Ad test \| a rewarded ad loaded/.test(ck.text) && /Tracking/.test(ck.text) && /Last ad \| interstitial ad: closed/.test(ck.text), 'the check shows the products found and an ad loading', ck.text);
+    ok(ck.bad.join() === 'Rankings', 'only the (unconfigured) rankings are flagged', ck.bad);
+    await p.evaluate(() => { window.__missing = ['wasabi_5', 'kens_club_monthly']; window.__loadFail = true; });
+    await p.click('#checkAgain'); ck = await check();
+    ok(/Products \| 8 of 8 found/.test(ck.text), 'products already found stay found', ck.text);
+    ok(/Ad test \| no ad loaded \(code 1 · Request Error: No ad to show\.\)/.test(ck.text) && ck.bad.includes('Ad test'), 'an ad that won’t load is reported with Google’s reason', ck.text);
+    await p.click('#checkClose'); await p.waitForTimeout(300);
+    await p.evaluate(() => { window.__loadFail = false; window.__missing = []; });
+
     // the share picture goes to the share sheet
     await p.evaluate(async () => { const dl = await window.claude.use('downloads'); await dl.save({ filename: 'kens-sushi.png', data: new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }) }); });
     const sh = await p.evaluate(() => window.__kenLog.filter(x => x[0] === 'write' || x[0] === 'share'));
@@ -171,6 +190,32 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     ok(errs.length === 0, 'no page errors', errs);
     await c.close();
   }
+  // ---------- D. iPhone 15 Pro Max safe areas ----------
+  console.log('D. iPhone 15 Pro Max: Dynamic Island 59 px, home bar 34 px');
+  {
+    const c = await b.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true }), p = await c.newPage(), errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    await p.route('**/app-config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.KEN_CONFIG = {links: {}, revenuecat: {}, admob: {test: true}, firebase: null};' }));
+    // the browser has no notch, so stand in for the insets the iPhone reports
+    await p.route(base, async r => { const res = await r.fetch(); let body = await res.text();
+      body = body.replace('--sat:env(safe-area-inset-top,0px)', '--sat:59px').replace('--sab:env(safe-area-inset-bottom,0px)', '--sab:34px');
+      r.fulfill({ response: res, body }); });
+    await p.goto(base); await p.waitForTimeout(2500); await clearSheets(p);
+    const g = await p.evaluate(() => {
+      const r = id => document.querySelector(id).getBoundingClientRect(), shop = r('#shopBtn'), top = r('.top'), hud = r('#hud');
+      const hit = document.elementFromPoint(shop.left + shop.width / 2, shop.top + shop.height / 2);
+      return { top: Math.round(top.top), shopTop: Math.round(shop.top), shopHit: !!(hit && hit.closest('#shopBtn')), hudBottom: Math.round(hud.bottom), vh: innerHeight };
+    });
+    ok(g.top >= 59, 'the top bar starts below the Dynamic Island', g);
+    ok(g.shopHit && g.shopTop >= 59, 'the Shop button is clear of the status bar and can be tapped', g);
+    ok(g.hudBottom <= g.vh - 34, 'the bottom tools stay above the home bar', g);
+    await p.tap('#shopBtn'); await p.waitForTimeout(500);
+    const sh = await p.evaluate(() => ({ open: !document.getElementById('sheetShop').hidden, top: Math.round(document.getElementById('sheetShop').getBoundingClientRect().top) }));
+    ok(sh.open && sh.top >= 59, 'a tap opens the shop, and the sheet stays below the Dynamic Island', sh);
+    ok(errs.length === 0, 'no page errors', errs);
+    await c.close();
+  }
+
   // ---------- C. (LIVE_FIREBASE=1 only) the real Firebase project from app-config.js ----------
   // Signs in anonymously (one test player, no scores written) and reads the rankings.
   if (process.env.LIVE_FIREBASE){

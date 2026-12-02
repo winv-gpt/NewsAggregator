@@ -2,6 +2,7 @@
 // Run it after `npx cap add android` / `npx cap add ios` (for example after changing the app ID).
 //   - portrait only, iPhone only (it still runs on iPads, so no iPad screenshots are needed)
 //   - AdMob app IDs (edit ADMOB below)
+//   - light mode only (dark status bar text on the cream background)
 //   - Apple's tracking prompt text, the ad networks list Apple asks for, and the export-compliance answer
 //   - no exact-alarm permission on Android (Google Play only allows it for alarm and calendar apps)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -39,6 +40,8 @@ edit('ios/App/App/Info.plist', s => {
   s = plistSet(s, 'GADApplicationIdentifier', '<string>' + ADMOB.ios + '</string>');
   s = plistSet(s, 'NSUserTrackingUsageDescription', '<string>' + TRACKING_TEXT + '</string>');
   s = plistSet(s, 'ITSAppUsesNonExemptEncryption', '<false/>');
+  // The game is drawn in light colours only: keep iOS in light mode so the status bar text (time, battery) stays dark.
+  s = plistSet(s, 'UIUserInterfaceStyle', '<string>Light</string>');
   // Google's own network ID; add the full list from Google's AdMob iOS guide if you use mediation partners.
   s = plistSet(s, 'SKAdNetworkItems', '<array>\n\t\t<dict>\n\t\t\t<key>SKAdNetworkIdentifier</key>\n\t\t\t<string>cstr6suwn9.skadnetwork</string>\n\t\t</dict>\n\t</array>');
   return s;

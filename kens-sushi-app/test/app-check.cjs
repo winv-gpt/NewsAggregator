@@ -71,6 +71,8 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
       revenuecat: { iosKey: 'appl_test', androidKey: 'goog_test', entitlement: 'club' }, admob: { test: true }, firebase: null }) }));
     await c.addInitScript(([today]) => {
       const log = window.__kenLog = [], L = (...a) => log.push(a);
+      // iOS 17's audio session (Chromium has none): the game sets it from the speaker button
+      Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true });
       // app storage that survives a reload, seeded with a level 9 save the web view has "lost"
       const prefs = JSON.parse(sessionStorage.getItem('prefs') || 'null') || { 'ken.localStorage': JSON.stringify({ 'kenskaiten.v1': JSON.stringify({ v: 1, level: 9, best: 8, wasabi: 3, hints: 3, sound: false, catchSeen: today, lastDay: today, stats: { finished: 8 }, restoOpen: true }) }) };
       const PRICES = { kens_club_monthly: '¥480', starter_pack: '¥300', wasabi_5: '¥160', hints_10: '¥300', yen_40k: '¥160', yen_250k: '¥800', yen_600k: '¥1,500', yen_1500k: '¥3,000' };
@@ -182,6 +184,12 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     ok(/Ad test \| no ad loaded \(code 1 · Request Error: No ad to show\.\)/.test(ck.text) && ck.bad.includes('Ad test'), 'an ad that won’t load is reported with Google’s reason', ck.text);
     await p.click('#checkClose'); await p.waitForTimeout(300);
     await p.evaluate(() => { window.__loadFail = false; window.__missing = []; });
+
+    // iPhone sound: music on plays even in Silent Mode ('playback'); effects only mix in and follow Silent Mode ('ambient')
+    await clearSheets(p);
+    const modes = [];
+    for (let i = 0; i < 4; i++){ await p.click('#soundBtn'); await p.waitForTimeout(150); modes.push(await p.evaluate(() => navigator.audioSession.type)); }
+    ok(modes.join() === 'playback,ambient,ambient,playback', 'speaker button: music on → heard in Silent Mode, effects only or off → follow Silent Mode', modes);
 
     // the share picture goes to the share sheet
     await p.evaluate(async () => { const dl = await window.claude.use('downloads'); await dl.save({ filename: 'kens-sushi.png', data: new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }) }); });

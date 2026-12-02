@@ -2068,8 +2068,19 @@ function renderCatchClock(){
 // iPhones only start audio inside a tap and put it to sleep ("interrupted") after an app switch or screen lock,
 // so every tap wakes it. Sounds go through a master gain and a limiter so they're loud enough on a phone speaker.
 let AC = null, MASTER = null;
+// iPhone (iOS 17+): with the music on, the game plays as music, so Silent Mode doesn't mute it (like any music app,
+// it pauses other audio). With only sound effects on, they mix with the player's own music and follow Silent Mode.
+function audioSessionSync(){
+  try {
+    const as = navigator.audioSession;
+    if (!as) return;
+    const t = S && S.sound && S.music !== false ? 'playback' : 'ambient';
+    if (as.type !== t) as.type = t;
+  } catch (e) {}
+}
 function actx(){
   if (!S || !S.sound) return null;
+  audioSessionSync();
   try {
     if (!AC){
       AC = new (window.AudioContext || window.webkitAudioContext)();
@@ -2151,7 +2162,7 @@ function wakeAudio(){
   if (!a) return;
   if (a.primed){ musicSync(); return; }
   try { const b = a.createBufferSource(); b.buffer = a.createBuffer(1, 1, 22050); b.connect(a.destination); b.start(0); a.primed = true; } catch (e) {}
-  if (IOS && !S.iosSoundTold){ S.iosSoundTold = 1; save(); toast('No sound? On iPhone, flip the ringer switch off silent.'); }
+  if (IOS && !navigator.audioSession && !S.iosSoundTold){ S.iosSoundTold = 1; save(); toast('No sound? Your iPhone may be on silent. Turn Silent Mode off in Control Center.'); }
   setTimeout(musicSync, 60);
 }
 function tone(freq, t0, dur, type, vol, to){
@@ -2715,11 +2726,6 @@ function tap(i){
   if (sel === i){ sel = -1; SFX.tap(); render(); return; }
   if (G.faces[sel] === G.faces[i]){
     const f = G.faces[i];
-    if (P.spec.easy && svc && unmet(f) <= 0 && svc.prep.length + (svc.prepComing || 0) >= PREP_CAP){
-      sel = -1; SFX.nope(); shakeTile(i); render();
-      say('Nobody has ordered ' + low(f) + ' yet, and the prep counter is full. Let’s wait for an order.', 'focus', true);
-      return;
-    }
     const a = sel; sel = -1; matchPair(a, i); return;
   }
   const a = sel;
@@ -2770,6 +2776,7 @@ function makePlate(f, via){
   else if (forMenu) say('Two ' + low(f) + ' nigiri for the omakase. I’ll plate those.' + sk, 'happy', true);
   else if (wantedNow) say('Two ' + low(f) + ' nigiri. A customer is waiting for those!' + sk, 'happy', !!sk);
   else if (toPrep){ say(G.prepTold ? 'Nobody has ordered ' + low(f) + ' yet. It waits on the prep counter.' : 'Nobody has ordered ' + low(f) + ' yet, so I’ll keep it on the prep counter. It goes out the moment someone asks for it.', 'neutral', !G.prepTold); G.prepTold = 1; }
+  else if (P.spec.easy && !G.warnedWaste){ G.warnedWaste = 1; G.lostStreak = 0; say('The prep counter is full, so the ' + low(f) + ' went on the belt. It goes round until someone orders it.', 'neutral', true); }
   else if (G.lostStreak){ say('The prep counter is full and nobody ordered ' + low(f) + ', so it went on the belt and your streak of ' + G.lostStreak + ' is over. Make only what is ordered.', 'worry', true); G.lostStreak = 0; }
   else if (!G.warnedWaste){ G.warnedWaste = 1; say('The prep counter is full, so the ' + low(f) + ' went on the belt. If nobody orders it soon, it dries out and the fish is wasted.', 'worry', true); }
   else say('Prep counter full: the ' + low(f) + ' went on the belt, and nobody ordered it.', 'worry');
@@ -3069,6 +3076,7 @@ function wanted(f){ return svc.seats.some(x => x.cust && x.cust.state === 'wait'
 function wasteRate(){ return P && P.spec.easy ? 0 : Math.max(0, +S.cfg.waste || 0); }
 function ageing(p, dt){
   p.age = (p.age || 0) + dt;
+  if (P.spec.easy) return;   // level 1: a plate nobody ordered goes round until someone does
   const want = wanted(p.f);
   p.el.classList.toggle('stale', !want && p.age >= STALE_AT);
   if (!want && p.age >= SPOIL_AT) binPlate(p, 'spoiled');
@@ -4537,7 +4545,7 @@ function bind(){
     if (S.sound && S.music !== false){ S.music = false; toast('Music off. Sound effects stay on.'); }
     else if (S.sound){ S.sound = false; toast('Sound off.'); }
     else { S.sound = true; S.music = true; toast('Sound and music on.'); }
-    save(); renderSound(); if (S.sound){ wakeAudio(); SFX.tap(); } musicSync();
+    save(); renderSound(); audioSessionSync(); if (S.sound){ wakeAudio(); SFX.tap(); } musicSync();
     track('sound_' + (!S.sound ? 'off' : S.music === false ? 'effects_only' : 'on'), '');
   });
   document.addEventListener('visibilitychange', () => setTimeout(musicSync, 250));

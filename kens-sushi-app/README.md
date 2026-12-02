@@ -23,6 +23,10 @@ The web game wrapped with [Capacitor](https://capacitorjs.com), the same code fo
     calendar apps.
   - iOS: Swift Package Manager, with no CocoaPods needed.
   - Both: portrait only, iPhone-only on iOS, icons and launch screens generated.
+- **Shop and ads check.** Shop › "Shop or ads not working?" shows what the store and AdMob answered: products
+  found or missing, store and ad errors, a test ad load, tracking, consent and rankings.
+- **Safe areas.** The top bar, sheets and board stay clear of the Dynamic Island and the home bar. iOS runs in
+  light mode, so the status bar text stays dark.
 - **`test/app-check.cjs`** checks all of this in a browser, with stand-ins for the phone plugins.
 
 Not tested yet: on real phones, against real store and ad accounts, and with Firebase. Those need the accounts below.
@@ -68,6 +72,10 @@ Not tested yet: on real phones, against real store and ad accounts, and with Fir
    - iOS: Archive in Xcode, then TestFlight, then submit.
    - Android: build a signed App Bundle (.aab), then internal testing, then closed testing, then production.
 
+## Launching
+`store-assets/app-store/APP-STORE-LAUNCH.md` has the App Store steps, every listing text and the files to
+upload (screenshots, preview video, review screenshot).
+
 ## Updating the game later
 Copy the new web build over `game/kaiten.html` (and `game/music/` if the music changed). If new text uses
 characters the fonts don't have yet, run `python3 -I scripts/subset_fonts.py game/kaiten.html <ttf folder> game/fonts`
@@ -82,6 +90,8 @@ to recheck the app (it needs Playwright).
 - **Ken's Club is for this app only.** One subscription across separate apps needs player accounts; the "all five
   games" line stays hidden until then.
 - **The invite offer is hidden** until there's a way to redeem codes, such as a deep link plus a server check.
+- **Xcode needs `-ObjC`** in the App target's Other Linker Flags (next to `$(inherited)`), as Google's ad SDK
+  asks. It's set in Xcode rather than here, so it doesn't clash with your local signing settings.
 - **Licences.** The fonts are SIL Open Font License (licence files in `game/fonts/`). The music uses CC0 samples from
   Versilian Studios, credited in How to play.
 

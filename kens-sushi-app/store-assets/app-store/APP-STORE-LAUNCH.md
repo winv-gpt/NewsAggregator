@@ -1,0 +1,230 @@
+# Ken's Sushi: App Store launch
+
+Everything needed to put Ken's Sushi on the App Store, in order. Every text field below is ready to paste.
+The files are in this folder:
+
+| File | Where it goes |
+|---|---|
+| `screenshots-6.9in/1-action.png` … `7-book.png` (1290 × 2796) | Version page › Previews and Screenshots › iPhone 6.9" Display, in this order |
+| `app-preview.mp4` (886 × 1920, 29 s, with music) | The same iPhone 6.9" slot, as the App Preview |
+| `iap-review-screenshot.png` | Review screenshot for any in-app purchase that still asks for one |
+| `app-icon-1024.png` | For reference only: the App Store takes the icon from the build |
+
+---
+
+## Part 1. Make purchases and ads work in TestFlight
+
+Apple's reviewer buys something during review, so purchases have to work before you submit.
+In TestFlight, purchases are free test purchases and Google's test ads should play. If they don't, something is
+missing in the setup.
+
+### 1.1 Check these four settings
+1. **App Store Connect › Business › Agreements:** "Paid Apps" must say **Active**. If it says Pending or
+   Processing, finish the bank account and tax form (W-8BEN). Until it's Active, the App Store returns no
+   products to any app.
+2. **App Store Connect › your app › Monetization › In-App Purchases** (and **Subscriptions**): all 8 products must
+   say **Ready to Submit**, not Missing Metadata. Each one needs a display name, a description, a price and a
+   review screenshot (use `iap-review-screenshot.png`). The **Ken's Club** subscription group also needs its own
+   localization: open the group, then App Store Localization › add English with the display name "Ken's Club".
+3. **RevenueCat › Project settings › Apps › Ken's Sushi (App Store):**
+   - Bundle ID is `com.kenssushi.app`.
+   - Under **In-app purchase key configuration**, an In-App Purchase Key (.p8) is uploaded. Make one in App
+     Store Connect › Users and Access › Integrations › In-App Purchase › Generate. RevenueCat can't confirm
+     purchases without this key.
+4. **Xcode › App target › Build Settings:** search **Other Linker Flags** and add `-ObjC` next to
+   `$(inherited)`. Google's ad SDK needs this setting when it's added the way this project adds it.
+
+### 1.2 Put the new build on your iPhone
+```
+cd ~/Developer/NewsAggregator
+git pull
+cd kens-sushi-app
+npm install
+npm run sync
+```
+Then, in Xcode:
+1. Select the **App** target › **General**, and raise **Build** by one (every upload needs a higher number than the last).
+2. At the top, choose **Any iOS Device (arm64)**, then **Product › Archive**.
+3. In the Organizer: **Distribute App › App Store Connect › Distribute**.
+4. About 10–30 minutes later, the build appears in TestFlight. Install it on your iPhone.
+
+### 1.3 Run the check
+In the app: **Shop › Shop or ads not working?** (at the bottom of the shop). Wait a few seconds, then take a
+screenshot and send it to Claude. Red lines are problems:
+- **Products: 0 of 8 found:** the App Store isn't returning the products yet. Check 1.1 points 1 and 2. New
+  products can take a few hours to appear.
+- **Shop: couldn't start:** usually the RevenueCat key or the In-App Purchase Key (1.1 point 3).
+- **Ad test: no ad loaded:** Google's reason is shown in brackets.
+
+---
+
+## Part 2. The release build
+
+Do this once Part 1 shows all 8 products and an ad loading.
+
+1. **Real ads.** In `kens-sushi-app/app-config.js`, under `admob`, change `test: true` to `test: false`.
+   From then on, never tap your own ads: Google can suspend an AdMob account for it. To keep test ads on your own
+   iPhone, run the app once from Xcode with the iPhone plugged in. The Xcode console prints a line containing
+   your test device ID; add that ID in **AdMob › Settings › Test devices**.
+2. **The App Store link.** In App Store Connect › your app › **App Information**, copy the **Apple ID** (a
+   10-digit number) and send it to Claude. Claude adds `https://apps.apple.com/app/id<Apple ID>` to the app's
+   share text. The link starts working on launch day.
+3. `npm run sync`, raise **Build** by one, then **Archive › Distribute** as in 1.2.
+
+---
+
+## Part 3. App Store Connect
+
+### 3.1 App Information (left column, under General)
+| Field | Enter |
+|---|---|
+| Name | `Ken's Sushi` |
+| Subtitle | `Match tiles. Feed the counter.` |
+| Category | Primary: **Games**, with the subcategories **Puzzle** and **Casual**. Leave Secondary empty. |
+| Content Rights | "Yes, it contains, shows or accesses third-party content", then tick that you have the rights. (The fonts are SIL Open Font License and the music samples are CC0; both allow this.) |
+| Age Rating | See 3.2 |
+
+### 3.2 Age Rating (App Information › Age Rating › Edit)
+- **Advertising:** Yes.
+- **Everything else: None or No.** That includes in-app controls, web access, user-generated content, messaging
+  and chat, violence, horror, profanity, alcohol, tobacco or drugs, sexual content, medical, gambling and
+  contests. (The "sake" in the game is salmon, 鮭, not the drink. The weekly leagues have no prizes.)
+- Expected result: **4+**. If Apple shows 9+, that's fine too.
+
+### 3.3 Pricing and Availability
+- Price: **Free** (USD 0.00).
+- Availability: all countries or regions **except China mainland**. China needs a government game licence
+  number for every game.
+- **EU Digital Services Act:** App Store Connect asks whether you're a trader. Ken's Sushi sells in-app
+  purchases, so choose **trader**. The EU App Store then shows your name, address, phone and email; use
+  `support@kenssushi.com` as the email. You can't sell in the EU until this is answered and verified.
+
+### 3.4 App Privacy
+**Privacy Policy URL:** `https://kenssushi.com/privacy/`
+
+"Do you or your third-party partners collect data from this app?" **Yes**. Then select these data types:
+
+| Data type | Purposes | Linked to the user? | Used for tracking? | Who collects it |
+|---|---|---|---|---|
+| Identifiers › **User ID** | App Functionality | Yes | No | Firebase (player ID for rankings) and RevenueCat (app user ID) |
+| Identifiers › **Device ID** | Third-Party Advertising, Analytics | No | **Yes** | Google AdMob (the IDFA, only if the player allows tracking) |
+| Purchases › **Purchase History** | App Functionality | Yes | No | RevenueCat |
+| User Content › **Gameplay Content** | App Functionality | Yes | No | Rankings: chef name, scores, league |
+| Location › **Coarse Location** | Third-Party Advertising, Analytics | No | **Yes** | Google AdMob (from the IP address) |
+| Usage Data › **Product Interaction** | Third-Party Advertising, Analytics | No | **Yes** | Google AdMob |
+| Usage Data › **Advertising Data** | Third-Party Advertising, Analytics | No | **Yes** | Google AdMob |
+| Diagnostics › **Performance Data** and **Other Diagnostic Data** | Analytics | No | No | Google AdMob |
+
+Don't select contact info, health, financial info, precise location, contacts, photos, audio, browsing or search
+history, sensitive info, or crash data. The app collects none of them. Then press **Publish**.
+
+### 3.5 The version page (iOS App › 1.0 Prepare for Submission)
+**Previews and Screenshots › iPhone 6.9" Display**
+- Drag in `app-preview.mp4` first, then the 7 screenshots in order (1 to 7). Under "Set poster frame", pick a
+  frame with the full board.
+- iPad: none needed (the app is iPhone-only).
+
+**Promotional Text**
+```
+Upgrade your station through five levels, from lanterns to noren to Katsu’s cushion. A cozy new soundtrack, and a new seasonal fish about every three weeks.
+```
+
+**Description**
+```
+Chef Ken's conveyor-belt sushi bar in Ise-Shima is open, and the counter is filling up.
+
+Match pairs of fish tiles to make sushi. Every pair you clear becomes a plate on the belt. Serve each customer the fish they ordered before their patience runs out, and keep your streak going for bigger takings.
+
+EASY TO START, HARD TO MASTER
+• Your first service is a sure win while Ken shows you the ropes.
+• Then it's about reading the board: make what's ordered, dig toward buried fish, and keep a space free on the prep counter.
+• Rush hours and omakase orders keep every service different.
+• Four ranks from Minarai apprentice to Taishō master, with master levels past level 30.
+
+SOMETHING NEW EVERY DAY
+• Today's catch: Captain Kasumi brings a new fish in every morning, and its plates sell for more.
+• A new seasonal fish about every three weeks. Serve one while it lasts and it stays in your fish book for good. Which one arrives next is a surprise.
+
+COMPETE EVERY WEEK
+• Six weekly leagues, from Iwashi to Ōtoro. Finish in the top 20% to move up.
+• Challenge a friend with a picture of your best service.
+
+COLLECT EVERY FISH
+• 18 fish in Ken's fish book, each with where it lives and how it's served, plus every seasonal fish you serve in time.
+• Find the golden catch. Its plates sell for three times the price.
+
+STATION IMPROVEMENTS
+• Everything you earn also goes into the till. Spend it on a faster belt, a sharper knife and better seating.
+• Every improvement has five levels, and every level changes how your counter looks, from red lacquer to gold to hinoki.
+• Collect five kinds of lantern, dress the noren, and fill the cushion beside Ken with ever finer fish until Katsu claims it: the top prize.
+• Today's catch shows what's in season now and when the next seasonal fish arrives.
+
+HELP WHEN YOU NEED IT
+• Pour tea for a customer in a hurry, use wasabi to pull a buried fish up and serve it, or ask Ken for a hint.
+
+A COZY SOUNDTRACK
+• A relaxed tune played on real marimba, vibraphone and piano, nearly three minutes long before it repeats.
+• One tap turns the music off and keeps the sound effects.
+
+Ken's Sushi is free to play, with optional in-app purchases and ads. Ken's Club ($2.99 a month) removes ads and adds a third cup of tea every service, 20% more patient customers, 2 wasabi every day and a gold 鮨 crest beside your name in the rankings.
+
+Terms of Use: https://kenssushi.com/terms/
+Privacy Policy: https://kenssushi.com/privacy/
+```
+
+**Keywords**
+```
+kaiten,mahjong,tile,match,puzzle,cooking,restaurant,japanese,fish,chef,conveyor,solitaire,cozy
+```
+
+| Field | Enter |
+|---|---|
+| Support URL | `https://kenssushi.com/support/` |
+| Marketing URL | `https://kenssushi.com` (AdMob reads app-ads.txt from here) |
+| Version | `1.0` |
+| Copyright | `2026 C Vareekasem` |
+| Routing App Coverage File | leave empty |
+
+**Build:** "Add Build", then pick the release build from Part 2. If asked about encryption: "None of the algorithms mentioned above". The app already declares this.
+
+**In-App Purchases and Subscriptions:** tap **Select In-App Purchases or Subscriptions** and tick all 8. First
+in-app purchases can only be reviewed together with an app version, so this step matters.
+
+**Game Center:** off.
+
+**App Review Information**
+- Sign-in required: **No**.
+- Contact: your name, phone and email (only Apple sees these).
+- Notes:
+```
+Ken's Sushi is a tile-matching puzzle game. No account or sign-in is needed.
+
+IN-APP PURCHASES: tap Shop (top right of the main screen).
+- Ken's Club (kens_club_monthly) is the auto-renewing monthly subscription at the top of the shop. It removes ads and adds in-game perks. The price, renewal terms and links to the Terms of Use and Privacy Policy are shown on the card.
+- Consumables: 5 wasabi (wasabi_5), 10 hints (hints_10) and four yen packs for station improvements (yen_40k, yen_250k, yen_600k, yen_1500k).
+- Ken's starter pack (starter_pack) is a one-time offer. It appears in the shop, and on a one-time sheet, once the player reaches level 5.
+- "Restore purchases" is at the bottom of the shop.
+
+ADS: Google AdMob. Rewarded ads are optional (Shop > Watch a short ad), and an occasional ad plays between levels. Ken's Club members see no ads. Apple's App Tracking Transparency prompt is shown before any ad is requested; in the EEA and UK, Google's consent form appears first, and the shop then offers "Ad privacy choices".
+
+RANKINGS: players are signed in anonymously and get a preset chef name such as "Hana 42". There is no free text, chat or user-generated content.
+
+NOTIFICATIONS: optional local reminders, asked for after the player has finished two services.
+
+Support: support@kenssushi.com
+```
+
+**Version Release:** "Manually release this version". You then choose the day it goes live after approval.
+
+### 3.6 Submit
+Press **Add for Review**, then **Submit to App Review**. Review usually takes 1–2 days, and Apple emails you
+either way. If Apple sends questions or a rejection, paste the message to Claude.
+
+---
+
+## Part 4. Launch day (after approval)
+1. **App Store Connect:** press **Release This Version**. The app appears on the App Store within a few hours.
+2. **AdMob › Apps › Ken's Sushi (iOS) › App settings › Add app store details:** search for Ken's Sushi and link
+   it. AdMob then checks `kenssushi.com/app-ads.txt` (already published) and starts serving full ads.
+3. **kenssushi.com:** Claude swaps "Coming soon" for an App Store button.
+4. **Google Play:** follows once Google's review clears.

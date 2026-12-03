@@ -5,6 +5,7 @@
 //   - light mode only (dark status bar text on the cream background)
 //   - Apple's tracking prompt text, the ad networks list Apple asks for, and the export-compliance answer
 //   - no exact-alarm permission on Android (Google Play only allows it for alarm and calendar apps)
+//   - the app's privacy manifest (PrivacyInfo.xcprivacy): add it to the App target in Xcode once (see README)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,3 +48,24 @@ edit('ios/App/App/Info.plist', s => {
   return s;
 });
 edit('ios/App/App.xcodeproj/project.pbxproj', s => s.replace(/TARGETED_DEVICE_FAMILY = "1,2";/g, 'TARGETED_DEVICE_FAMILY = 1;'));
+
+// The app's privacy manifest. Capacitor, Cordova, AdMob and RevenueCat bring their own; this one covers the plugins
+// compiled into the app: Preferences reads and writes UserDefaults (CA92.1: the app's own settings) and Filesystem
+// reads file dates (C617.1: files inside the app's container). It also lists what the app itself collects for the
+// rankings (an anonymous player ID and the chef name and scores), matching the App Privacy answers.
+const dataType = (type) => '\t\t<dict>\n\t\t\t<key>NSPrivacyCollectedDataType</key>\n\t\t\t<string>' + type + '</string>\n' +
+  '\t\t\t<key>NSPrivacyCollectedDataTypeLinked</key>\n\t\t\t<true/>\n\t\t\t<key>NSPrivacyCollectedDataTypeTracking</key>\n\t\t\t<false/>\n' +
+  '\t\t\t<key>NSPrivacyCollectedDataTypePurposes</key>\n\t\t\t<array>\n\t\t\t\t<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>\n\t\t\t</array>\n\t\t</dict>\n';
+const apiType = (type, reason) => '\t\t<dict>\n\t\t\t<key>NSPrivacyAccessedAPIType</key>\n\t\t\t<string>' + type + '</string>\n' +
+  '\t\t\t<key>NSPrivacyAccessedAPITypeReasons</key>\n\t\t\t<array>\n\t\t\t\t<string>' + reason + '</string>\n\t\t\t</array>\n\t\t</dict>\n';
+const PRIVACY = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n' +
+  '<plist version="1.0">\n<dict>\n\t<key>NSPrivacyTracking</key>\n\t<false/>\n\t<key>NSPrivacyTrackingDomains</key>\n\t<array/>\n' +
+  '\t<key>NSPrivacyCollectedDataTypes</key>\n\t<array>\n' + dataType('NSPrivacyCollectedDataTypeUserID') + dataType('NSPrivacyCollectedDataTypeGameplayContent') + '\t</array>\n' +
+  '\t<key>NSPrivacyAccessedAPITypes</key>\n\t<array>\n' + apiType('NSPrivacyAccessedAPICategoryUserDefaults', 'CA92.1') + apiType('NSPrivacyAccessedAPICategoryFileTimestamp', 'C617.1') + '\t</array>\n' +
+  '</dict>\n</plist>\n';
+{
+  const rel = 'ios/App/App/PrivacyInfo.xcprivacy', p = join(ROOT, rel);
+  if (!existsSync(join(ROOT, 'ios/App/App'))) console.log('skip (not found):', rel);
+  else if (existsSync(p) && readFileSync(p, 'utf8') === PRIVACY) console.log('ok     ', rel);
+  else { writeFileSync(p, PRIVACY); console.log('updated', rel); }
+}

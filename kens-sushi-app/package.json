@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node scripts/build-web.mjs",
     "sync": "npm run build && npx cap sync",
+    "release": "KEN_RELEASE=1 npm run sync",
     "ios": "npm run sync && npx cap open ios",
     "android": "npm run sync && npx cap open android",
     "assets": "npx @capacitor/assets generate --ios --android --iconBackgroundColor '#22365E' --iconBackgroundColorDark '#22365E' --splashBackgroundColor '#F1ECE2' --splashBackgroundColorDark '#0F1522'"

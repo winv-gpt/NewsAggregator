@@ -75,6 +75,9 @@ Not tested yet: on real phones, against real store and ad accounts, and with Fir
 ## Launching
 `store-assets/app-store/APP-STORE-LAUNCH.md` has the App Store steps, every listing text and the files to
 upload (screenshots, preview video, review screenshot).
+- `npm run sync` makes a **test build** (Google's test ads): use it for TestFlight testing.
+- `npm run release` makes the **store build** (real ads): use it for the build you submit. It switches the copied
+  config only; `app-config.js` keeps `test: true`.
 
 ## Updating the game later
 Copy the new web build over `game/kaiten.html` (and `game/music/` if the music changed). If new text uses
@@ -92,6 +95,10 @@ to recheck the app (it needs Playwright).
 - **The invite offer is hidden** until there's a way to redeem codes, such as a deep link plus a server check.
 - **Xcode needs `-ObjC`** in the App target's Other Linker Flags (next to `$(inherited)`), as Google's ad SDK
   asks. It's set in Xcode rather than here, so it doesn't clash with your local signing settings.
+- **The privacy manifest** (`ios/App/App/PrivacyInfo.xcprivacy`, written by `scripts/native-config.mjs`) declares
+  the UserDefaults use of the Preferences plugin and the file dates the Filesystem plugin reads, plus the player ID
+  and scores the rankings keep. Capacitor, AdMob and RevenueCat bring their own manifests. Add the file to the App
+  target in Xcode once (right-click **App** › **Add Files to "App"…**), for the same reason as `-ObjC`.
 - **Licences.** The fonts are SIL Open Font License (licence files in `game/fonts/`). The music uses CC0 samples from
   Versilian Studios, credited in How to play.
 

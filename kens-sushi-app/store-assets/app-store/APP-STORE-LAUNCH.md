@@ -35,18 +35,28 @@ missing in the setup.
    `$(inherited)`. Google's ad SDK needs this setting when it's added the way this project adds it.
 
 ### 1.2 Put the new build on your iPhone
+The app lives on the `claude/relaxed-edison-cqn24r` branch (not on `main`), so check that branch out first:
 ```
 cd ~/Developer/NewsAggregator
+git checkout claude/relaxed-edison-cqn24r
 git pull
 cd kens-sushi-app
 npm install
 npm run sync
 ```
+The last lines should say **Ads: Google test ads**. That's right for a TestFlight test build.
+`git pull` doesn't touch the Xcode project file, so your signing, `-ObjC` and build number stay as you set them.
+
 Then, in Xcode:
-1. Select the **App** target › **General**, and raise **Build** by one (every upload needs a higher number than the last).
-2. At the top, choose **Any iOS Device (arm64)**, then **Product › Archive**.
-3. In the Organizer: **Distribute App › App Store Connect › Distribute**.
-4. About 10–30 minutes later, the build appears in TestFlight. Install it on your iPhone.
+1. **Once only: add the privacy manifest.** In the left sidebar, right-click the yellow **App** folder ›
+   **Add Files to "App"…**, choose `PrivacyInfo.xcprivacy`, check that **App** is ticked under Targets, then
+   **Add**. Apple needs it to accept uploads: it says why the app's settings storage and file plugins use the
+   APIs Apple asks about. After this it stays in the project.
+2. Select the **App** target › **General**, and raise **Build** by one (every upload needs a higher number than the last).
+3. At the top, choose **Any iOS Device (arm64)**, then **Product › Archive**.
+4. In the Organizer: **Distribute App › App Store Connect › Distribute**.
+5. About 10–30 minutes later, the build appears in TestFlight. Install it on your iPhone: it should have the new
+   icon (the tuna tile with salmon and tuna nigiri).
 
 ### 1.3 Run the check
 In the app: **Shop › Shop or ads not working?** (at the bottom of the shop). Wait a few seconds, then take a
@@ -62,14 +72,16 @@ screenshot and send it to Claude. Red lines are problems:
 
 Do this once Part 1 shows all 8 products and an ad loading.
 
-1. **Real ads.** In `kens-sushi-app/app-config.js`, under `admob`, change `test: true` to `test: false`.
+1. **Real ads.** Build with `npm run release` instead of `npm run sync`. It makes the same build with real ads,
+   and the last lines say **Ads: REAL ads**. `app-config.js` itself stays on test ads, so an ordinary
+   `npm run sync` never shows real ones by accident.
    From then on, never tap your own ads: Google can suspend an AdMob account for it. To keep test ads on your own
    iPhone, run the app once from Xcode with the iPhone plugged in. The Xcode console prints a line containing
    your test device ID; add that ID in **AdMob › Settings › Test devices**.
 2. **The App Store link.** In App Store Connect › your app › **App Information**, copy the **Apple ID** (a
    10-digit number) and send it to Claude. Claude adds `https://apps.apple.com/app/id<Apple ID>` to the app's
    share text. The link starts working on launch day.
-3. `npm run sync`, raise **Build** by one, then **Archive › Distribute** as in 1.2.
+3. `npm run release`, raise **Build** by one, then **Archive › Distribute** as in 1.2. Submit this build in Part 3.
 
 ---
 

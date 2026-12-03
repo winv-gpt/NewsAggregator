@@ -1,6 +1,7 @@
 // Builds www/ (what Capacitor puts inside the app) from the web game in game/:
 //   game/kaiten.html  ->  www/index.html (page and styles) + www/game.js (the game's script)
 //   game/fonts, game/music, app-config.js, src/bridge.js (bundled with its plugins and Firebase)
+// KEN_RELEASE=1 (`npm run release`) switches the copied app-config.js to real ads.
 // The game's script loads only after the bridge has restored the save, so the game always starts with it.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -36,6 +37,16 @@ writeFileSync(join(WWW, 'index.html'),
 writeFileSync(join(WWW, 'game.js'), scripts[0][1].trim() + '\n');
 cpSync(join(ROOT, 'game/fonts'), join(WWW, 'fonts'), { recursive: true });
 cpSync(join(ROOT, 'game/music'), join(WWW, 'music'), { recursive: true });
-cpSync(join(ROOT, 'app-config.js'), join(WWW, 'app-config.js'));
+// `npm run release` builds the store version: real ads instead of Google's test ads. app-config.js itself keeps
+// test: true, so ordinary builds (and TestFlight test builds) never show real ads by accident.
+let cfg = readFileSync(join(ROOT, 'app-config.js'), 'utf8');
+if (process.env.KEN_RELEASE === '1'){
+  if ((cfg.match(/\btest: true,/g) || []).length !== 1) throw new Error('app-config.js: expected exactly one "test: true," (under admob)');
+  cfg = cfg.replace(/\btest: true,/, 'test: false,');
+}
+writeFileSync(join(WWW, 'app-config.js'), cfg);
+const realAds = /\btest: false,/.test(cfg);
 await build({ entryPoints: [join(ROOT, 'src/bridge.js')], bundle: true, format: 'iife', target: ['es2020', 'safari15'], minify: true, outfile: join(WWW, 'bridge.js'), logLevel: 'warning', legalComments: 'linked' });
 console.log('www/ built: index.html, game.js (' + Math.round(scripts[0][1].length / 1024) + ' KB), bridge.js, fonts, music');
+console.log(realAds ? 'Ads: REAL ads. This is the build for the App Store.' : 'Ads: Google test ads. This is a test build (use `npm run release` for the App Store).');
+if (realAds && /appStore: ''/.test(cfg)) console.log('Note: app-config.js has no App Store link yet, so the share text goes out without one.');

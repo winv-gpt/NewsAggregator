@@ -105,6 +105,6 @@ to recheck the app (it needs Playwright).
 | `scripts/native-config.mjs` | Store settings for the native projects (orientation, AdMob IDs, tracking text, …) |
 | `scripts/subset_fonts.py` | Cuts the fonts down to the game's characters |
 | `firestore.rules` | Security rules for the rankings database |
-| `assets/` | Icon and launch screen art (`npm run assets` makes every size) |
+| `assets/` | Icon and launch screen art (`npm run assets` makes every size). `icon-only.png` is the iOS and legacy Android icon; `icon-foreground.png` and `icon-background.png` are the Android adaptive layers (the foreground keeps the art inside a circle mask) |
 | `android/`, `ios/` | The native projects |
 | `test/app-check.cjs` | Browser checks of the app build |

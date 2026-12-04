@@ -18,7 +18,7 @@ Apple's reviewer buys something during review, so purchases have to work before 
 In TestFlight, purchases are free test purchases and Google's test ads should play. If they don't, something is
 missing in the setup.
 
-### 1.1 Check these four settings
+### 1.1 Check these five settings
 1. **App Store Connect › Business › Agreements:** "Paid Apps" must say **Active**. If it says Pending or
    Processing, finish the bank account and tax form (W-8BEN). Until it's Active, the App Store returns no
    products to any app.
@@ -33,6 +33,10 @@ missing in the setup.
      purchases without this key.
 4. **Xcode › App target › Build Settings:** search **Other Linker Flags** and add `-ObjC` next to
    `$(inherited)`. Google's ad SDK needs this setting when it's added the way this project adds it.
+5. **AdMob › Privacy & messaging › European regulations (GDPR):** create a message, choose the **Ken's Sushi
+   (iOS)** app (and Android later), keep the default consent choices, then **Publish**. Google needs a published
+   message before it will answer the app's consent check from any country; without one, the check says
+   "Consent: error". Players in the EEA and UK see this message before any ad.
 
 ### 1.2 Put the new build on your iPhone
 The app lives on the `claude/relaxed-edison-cqn24r` branch (not on `main`), so check that branch out first:
@@ -65,6 +69,9 @@ screenshot and send it to Claude. Red lines are problems:
   products can take a few hours to appear.
 - **Shop: couldn't start:** usually the RevenueCat key or the In-App Purchase Key (1.1 point 3).
 - **Ad test: no ad loaded:** Google's reason is shown in brackets.
+- **Consent: error: Request consent info failed:** no published GDPR message in AdMob (1.1 point 5). After
+  publishing, it can take up to an hour to reach the app. Then the line says **not required** (outside the EEA
+  and UK) or **obtained**.
 
 ---
 

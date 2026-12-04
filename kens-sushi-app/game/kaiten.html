@@ -260,6 +260,10 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 .sheet.ad .btn{background:var(--ad-s2);color:var(--ad-fg);box-shadow:none}
 .sheet.ad .btn.primary{background:var(--ad-fg);color:var(--ad-bg)}
 .sheet.ad .btn.ghost{background:none;color:var(--ad-dim)}
+/* In the app the ad itself is full screen; the sheet underneath only says it's on its way */
+.sheet.ad.native .ad-screen{aspect-ratio:auto;background:none;padding:6px 0 2px}
+.sheet.ad.native .ring,.sheet.ad.native .actions{display:none}
+.sheet.ad.native .ad-screen p{font-size:15px;color:var(--ad-fg);max-width:none}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:6000;background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:500;box-shadow:var(--shadow);max-width:calc(100% - 32px);text-align:center}
 /* the counter scene: Chef Haru, order tickets and the serving board */
 .scene{background:linear-gradient(180deg,var(--surface),var(--surface-2));border-radius:16px;box-shadow:var(--shadow);padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px}
@@ -2078,14 +2082,17 @@ function audioSessionSync(){
     if (as.type !== t) as.type = t;
   } catch (e) {}
 }
-// What the audio did after the app opened, for the shop and ads check: "created 0.3 s (suspended) → running 0.4 s → …"
+// What the audio did since the app opened, for the shop and ads check: "created 0.3 s (suspended) → running 0.4 s → …"
+// (the first 10 entries and the latest 20)
 const AUDIO_TRACE = [];
-function audioTrace(what){ if (AUDIO_TRACE.length < 14) AUDIO_TRACE.push(what + ' ' + (performance.now() / 1000).toFixed(1) + ' s'); }
+function audioTrace(what){ AUDIO_TRACE.push(what + ' ' + (performance.now() / 1000).toFixed(1) + ' s'); if (AUDIO_TRACE.length > 30) AUDIO_TRACE.splice(10, 1); }
 function resumeAudio(){ try { const r = AC.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
-// In the app, sound may start without a tap, but something else can stop it soon after (the ad network starting up,
-// a call, another app): iOS then leaves the game's audio interrupted until the next tap. So for a while after the app
-// opens, comes back, or the audio stops, keep waking it (once a second) and start the music when it's running.
-let audioKeepUntil = 0, audioKeepOn = false;
+// In the app, sound may start without a tap, but something else can stop it (the ad network starting up, a call,
+// another app), and iOS then leaves the game's audio interrupted. So for a while after the app opens, comes back,
+// the audio stops or the player taps, check it once a second: wake it if it's asleep, start the music when it's
+// running. iOS can also leave it dead after an app switch (waking does nothing, or it says "running" but its clock
+// has stopped); then the game swaps it for a fresh one, and the music picks up where it was.
+let audioKeepUntil = 0, audioKeepOn = false, audioStuck = 0, audioLast = null, audioRestarts = 0, audioRestartAt = -1e9;
 const IN_APP = !!(APP && APP.platform && APP.platform !== 'web');
 function keepAudioAwake(ms){
   if (!IN_APP) return;
@@ -2093,14 +2100,35 @@ function keepAudioAwake(ms){
   if (audioKeepOn) return;
   audioKeepOn = true;
   (function nudge(){
-    if (performance.now() > audioKeepUntil){ audioKeepOn = false; return; }
+    const now = performance.now();
+    if (now > audioKeepUntil){ audioKeepOn = false; audioLast = null; audioStuck = 0; return; }
     if (S && S.sound && !document.hidden && openId !== 'sheetAd'){
-      if (!AC || !AC.primed) wakeAudio();
-      else if (AC.state !== 'running') resumeAudio();
-      else if (!MUSIC.on) musicSync();
-    }
+      if (!AC || !AC.primed){ wakeAudio(); audioLast = null; audioStuck = 0; }
+      else {
+        const t = AC.currentTime, running = AC.state === 'running';
+        // the music is playing, but the audio clock hardly moved in the last second
+        const frozen = running && MUSIC.started && audioLast && now - audioLast.at > 700 && t - audioLast.t < (now - audioLast.at) / 4000;
+        audioStuck = !running || frozen ? audioStuck + 1 : 0;
+        audioLast = {at: now, t};
+        if (audioStuck >= 2 && audioRestarts < 6 && now - audioRestartAt > 4000) restartAudio(frozen ? 'clock stopped' : AC.state);
+        else if (!running) resumeAudio();
+        else if (!MUSIC.on) musicSync();
+      }
+    } else { audioLast = null; audioStuck = 0; }
     setTimeout(nudge, 1000);
   })();
+}
+function restartAudio(why){
+  audioRestarts++; audioRestartAt = performance.now(); audioStuck = 0; audioLast = null;
+  audioTrace('restarted (' + why + ')');
+  const old = AC;
+  if (MUSIC.started){ const w = musicWhere(); MUSIC.idx = w.idx; MUSIC.pos = w.pos; }
+  MUSIC.srcs.forEach(r => { r.src.onended = null; try { r.src.stop(); } catch (e) {} });
+  clearInterval(MUSIC.timer);
+  Object.assign(MUSIC, {on: false, started: false, srcs: [], gain: null, bufs: {}, loading: {}, nextIdx: MUSIC.idx});   // the files stay; they're decoded again
+  AC = null; MASTER = null;
+  try { old.onstatechange = null; const r = old.close(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+  wakeAudio();
 }
 function actx(){
   if (!S || !S.sound) return null;
@@ -2112,7 +2140,8 @@ function actx(){
       lim.threshold.value = -8; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .12;
       MASTER = AC.createGain(); MASTER.gain.value = 2.4;
       MASTER.connect(lim); lim.connect(AC.destination);
-      AC.onstatechange = () => { audioTrace(AC.state); if (AC.state !== 'running') keepAudioAwake(10000); setTimeout(musicSync, 30); };
+      const ctx = AC;
+      ctx.onstatechange = () => { if (ctx !== AC) return; audioTrace(ctx.state); if (ctx.state !== 'running') keepAudioAwake(10000); setTimeout(musicSync, 30); };
       audioTrace('created (' + AC.state + ')');
     }
     if (AC.state !== 'running'){ const r = AC.resume(); if (r && r.catch) r.catch(() => {}); }
@@ -2204,6 +2233,7 @@ let audioTapped = false;
 function wakeAudio(e){
   if (e && e.type && !audioTapped){ audioTapped = true; audioTrace('first tap'); }
   if (!S || !S.sound) return;
+  if (e && e.type) keepAudioAwake(4000);   // in the app, a tap also checks the audio is alive
   const a = actx();
   if (!a) return;
   if (a.primed){ musicSync(); return; }
@@ -4560,7 +4590,9 @@ function showAd(kind, then, reward){
 // In the app the ad network shows the ad full screen; the sheet stays open underneath so the service stays paused.
 function showNativeAd(kind, then, reward){
   const rewarded = kind === 'rewarded', k = +S.cfg.rewardWasabi;
-  $('adTag').textContent = rewarded ? 'Rewarded ad' : 'Ad'; $('adText').textContent = 'Loading the ad…';
+  $('sheetAd').classList.add('native');   // no placeholder frame: the ad network shows the ad full screen over this
+  $('adTag').textContent = rewarded ? 'Rewarded ad' : 'Ad';
+  $('adText').textContent = rewarded ? 'The ad opens full screen in a moment. Watch it to the end for your reward.' : 'The ad opens full screen in a moment.';
   $('adSkip').hidden = true; $('adDone').disabled = true; $('adDone').textContent = 'Loading…'; $('adCount').textContent = '';
   openSheet('sheetAd', false);
   const finish = res => {
@@ -4595,7 +4627,7 @@ function bind(){
     save(); renderSound(); audioSessionSync(); if (S.sound){ wakeAudio(); SFX.tap(); } musicSync();
     track('sound_' + (!S.sound ? 'off' : S.music === false ? 'effects_only' : 'on'), '');
   });
-  document.addEventListener('visibilitychange', () => { setTimeout(musicSync, 250); if (!document.hidden) keepAudioAwake(10000); });
+  document.addEventListener('visibilitychange', () => { setTimeout(musicSync, 250); if (IN_APP) audioTrace(document.hidden ? 'app hidden' : 'app back'); if (!document.hidden) keepAudioAwake(10000); });
   // In the app, sound can start without a tap (a web page has to wait for one), so the music plays from the moment it opens
   setTimeout(() => keepAudioAwake(20000), 300);
   $('shopBtn').addEventListener('click', () => openShop(''));
@@ -4616,7 +4648,7 @@ function bind(){
       $('checkAgain').disabled = true; checkText = '';
       (APP.check ? APP.check() : Promise.reject(new Error('not available in this version'))).then(rows => {
         const m = musicState(), at = rows.findIndex(r => r[0] === 'Checked');
-        rows.splice(at < 0 ? rows.length : at, 0, ['Music', m[0], m[1]], ['Audio at launch', AUDIO_TRACE.join(' → ') || 'not started']);
+        rows.splice(at < 0 ? rows.length : at, 0, ['Music', m[0], m[1]], ['Audio log', AUDIO_TRACE.join(' → ') || 'not started']);
         checkText = rows.map(r => r[0] + ': ' + r[1]).join('\n');
         box.innerHTML = rows.map(r => '<dt>' + esc(r[0]) + '</dt><dd' + (r[2] ? ' class="bad"' : '') + '>' + esc(r[1]) + '</dd>').join('');
       }, e => { box.innerHTML = '<dt>Check</dt><dd class="bad">' + esc((e && e.message) || 'didn’t run') + '</dd>'; })

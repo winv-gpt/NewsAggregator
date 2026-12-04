@@ -184,6 +184,8 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     }
     const inter = await p.evaluate(() => window.KEN_APP.ads.show('interstitial'));
     ok(inter === 'closed', 'an ad between levels plays and returns', inter);
+    ok(await p.evaluate(() => document.getElementById('sheetAd').classList.contains('native') && getComputedStyle(document.querySelector('#sheetAd .ring')).display === 'none' && getComputedStyle(document.querySelector('#sheetAd .ad-screen')).backgroundImage === 'none'),
+      'in the app the ad sheet has no placeholder frame (the ad itself is full screen)');
 
     // the shop and ads check
     const check = async () => {
@@ -228,13 +230,23 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     await p.waitForTimeout(2500);
     const st2 = await p.evaluate(() => window.__acs[window.__acs.length - 1].state);
     ok(st1 === 'suspended' && st2 === 'running', 'interrupted audio wakes up again without a tap', [st1, st2]);
+    // Switching to another app and back can leave the audio dead on an iPhone: waking it does nothing.
+    // The game then swaps it for a fresh one, and the music comes back.
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'));
+      const a = window.__acs[window.__acs.length - 1]; a.resume = () => Promise.resolve(); return a.suspend(); });
+    await p.waitForTimeout(1500);
+    const before = await p.evaluate(() => ({ contexts: window.__acs.length, plays: window.__musicPlays }));
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await p.waitForTimeout(5000);
+    const after = await p.evaluate(() => ({ contexts: window.__acs.length, state: window.__acs[window.__acs.length - 1].state, plays: window.__musicPlays }));
+    ok(after.contexts === before.contexts + 1 && after.state === 'running' && after.plays > before.plays, 'after an app switch leaves the audio dead, a fresh one replaces it and the music comes back', { before, after });
 
     // The shop pauses a running service, and the service stays paused until Resume
     await clearSheets(p);
     await p.click('#introGo'); await p.waitForTimeout(800);
     await openShop(p);
     await p.click('#checkBtn'); ck = await check();
-    ok(/Audio at launch \| created .*running.*music starts/.test(ck.text), 'the check shows what the audio did after launch', (ck.text.match(/Audio at launch \| [^|]*/) || [''])[0]);
+    ok(/Audio log \| created .*running.*music starts.*app hidden.*app back.*restarted/.test(ck.text), 'the check shows what the audio did since launch', (ck.text.match(/Audio log \| [^|]*/) || [''])[0]);
     await p.click('#checkClose'); await p.waitForTimeout(300); await openShop(p);
     const ps = await p.evaluate(() => ({ paused: document.getElementById('pauseBtn').classList.contains('on'), cover: !document.getElementById('pauseCover').hidden, ken: document.getElementById('kenSay') ? document.getElementById('kenSay').textContent : '' }));
     ok(ps.paused && ps.cover, 'opening the shop during a service pauses it', ps);

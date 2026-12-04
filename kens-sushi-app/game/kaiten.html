@@ -2078,6 +2078,30 @@ function audioSessionSync(){
     if (as.type !== t) as.type = t;
   } catch (e) {}
 }
+// What the audio did after the app opened, for the shop and ads check: "created 0.3 s (suspended) → running 0.4 s → …"
+const AUDIO_TRACE = [];
+function audioTrace(what){ if (AUDIO_TRACE.length < 14) AUDIO_TRACE.push(what + ' ' + (performance.now() / 1000).toFixed(1) + ' s'); }
+function resumeAudio(){ try { const r = AC.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+// In the app, sound may start without a tap, but something else can stop it soon after (the ad network starting up,
+// a call, another app): iOS then leaves the game's audio interrupted until the next tap. So for a while after the app
+// opens, comes back, or the audio stops, keep waking it (once a second) and start the music when it's running.
+let audioKeepUntil = 0, audioKeepOn = false;
+const IN_APP = !!(APP && APP.platform && APP.platform !== 'web');
+function keepAudioAwake(ms){
+  if (!IN_APP) return;
+  audioKeepUntil = Math.max(audioKeepUntil, performance.now() + ms);
+  if (audioKeepOn) return;
+  audioKeepOn = true;
+  (function nudge(){
+    if (performance.now() > audioKeepUntil){ audioKeepOn = false; return; }
+    if (S && S.sound && !document.hidden && openId !== 'sheetAd'){
+      if (!AC || !AC.primed) wakeAudio();
+      else if (AC.state !== 'running') resumeAudio();
+      else if (!MUSIC.on) musicSync();
+    }
+    setTimeout(nudge, 1000);
+  })();
+}
 function actx(){
   if (!S || !S.sound) return null;
   audioSessionSync();
@@ -2088,7 +2112,8 @@ function actx(){
       lim.threshold.value = -8; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .12;
       MASTER = AC.createGain(); MASTER.gain.value = 2.4;
       MASTER.connect(lim); lim.connect(AC.destination);
-      AC.onstatechange = () => setTimeout(musicSync, 30);
+      AC.onstatechange = () => { audioTrace(AC.state); if (AC.state !== 'running') keepAudioAwake(10000); setTimeout(musicSync, 30); };
+      audioTrace('created (' + AC.state + ')');
     }
     if (AC.state !== 'running'){ const r = AC.resume(); if (r && r.catch) r.catch(() => {}); }
   } catch (e) { AC = null; MASTER = null; }
@@ -2145,6 +2170,7 @@ function musicStart(){
   if (!MUSIC.gain){ MUSIC.gain = AC.createGain(); MUSIC.gain.gain.value = .0001; MUSIC.gain.connect(MASTER); }
   const now = AC.currentTime, t = now + .05, gg = MUSIC.gain.gain;
   gg.cancelScheduledValues(now); gg.setValueAtTime(.0001, now); gg.exponentialRampToValueAtTime(MUSIC_LEVEL, t + 1.6);
+  if (!MUSIC.everStarted){ MUSIC.everStarted = true; audioTrace('music starts'); }
   MUSIC.started = true; musicSchedule(MUSIC.idx, t, Math.min(MUSIC.pos || 0, MUSIC_PARTS[MUSIC.idx].len - .05)); musicTrim();
   clearInterval(MUSIC.timer); MUSIC.timer = setInterval(musicPump, 1000); musicPump();
 }
@@ -2174,7 +2200,9 @@ function musicSync(){
   }
 }
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-function wakeAudio(){
+let audioTapped = false;
+function wakeAudio(e){
+  if (e && e.type && !audioTapped){ audioTapped = true; audioTrace('first tap'); }
   if (!S || !S.sound) return;
   const a = actx();
   if (!a) return;
@@ -4240,7 +4268,7 @@ function openSheet(id, canClose){
 function closeSheet(){
   const was = openId;
   $('scrim').hidden = true; openId = null;
-  if (was === 'sheetAd') setTimeout(musicSync, 50);
+  if (was === 'sheetAd'){ setTimeout(musicSync, 50); keepAudioAwake(8000); }
   if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus({preventScroll:true});
   if (was !== 'sheetLeague' && was !== 'sheetWin') setTimeout(maybeLeagueResult, 350);
 }
@@ -4567,9 +4595,9 @@ function bind(){
     save(); renderSound(); audioSessionSync(); if (S.sound){ wakeAudio(); SFX.tap(); } musicSync();
     track('sound_' + (!S.sound ? 'off' : S.music === false ? 'effects_only' : 'on'), '');
   });
-  document.addEventListener('visibilitychange', () => setTimeout(musicSync, 250));
+  document.addEventListener('visibilitychange', () => { setTimeout(musicSync, 250); if (!document.hidden) keepAudioAwake(10000); });
   // In the app, sound can start without a tap (a web page has to wait for one), so the music plays from the moment it opens
-  if (APP && APP.platform && APP.platform !== 'web') setTimeout(wakeAudio, 300);
+  setTimeout(() => keepAudioAwake(20000), 300);
   $('shopBtn').addEventListener('click', () => openShop(''));
   $('shopClose').addEventListener('click', closeSheet);
   $('fishClose').addEventListener('click', closeSheet);
@@ -4588,7 +4616,7 @@ function bind(){
       $('checkAgain').disabled = true; checkText = '';
       (APP.check ? APP.check() : Promise.reject(new Error('not available in this version'))).then(rows => {
         const m = musicState(), at = rows.findIndex(r => r[0] === 'Checked');
-        rows.splice(at < 0 ? rows.length : at, 0, ['Music', m[0], m[1]]);
+        rows.splice(at < 0 ? rows.length : at, 0, ['Music', m[0], m[1]], ['Audio at launch', AUDIO_TRACE.join(' → ') || 'not started']);
         checkText = rows.map(r => r[0] + ': ' + r[1]).join('\n');
         box.innerHTML = rows.map(r => '<dt>' + esc(r[0]) + '</dt><dd' + (r[2] ? ' class="bad"' : '') + '>' + esc(r[1]) + '</dd>').join('');
       }, e => { box.innerHTML = '<dt>Check</dt><dd class="bad">' + esc((e && e.message) || 'didn’t run') + '</dd>'; })

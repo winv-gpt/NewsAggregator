@@ -84,6 +84,9 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
       // notes when a long sound (the music: each part is about half a minute) starts playing
       const st = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...a){ if (this.buffer && this.buffer.duration > 20) window.__musicPlays = (window.__musicPlays || 0) + 1; return st.apply(this, a); };
+      // keeps hold of the game's audio, so a test can interrupt it the way the ad network or a call can on an iPhone
+      const AC0 = window.AudioContext; window.__acs = [];
+      window.AudioContext = class extends AC0 { constructor(...a){ super(...a); window.__acs.push(this); } };
       // iOS 17's audio session (Chromium has none): the game sets it from the speaker button
       Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true });
       // app storage that survives a reload, seeded with a level 9 save the web view has "lost"
@@ -219,11 +222,20 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     // (this browser runs with autoplay allowed, like the app's web view)
     await p.reload(); await p.waitForTimeout(4000);
     ok(await p.evaluate(() => window.__musicPlays > 0), 'the music plays as soon as the app opens, before any tap', await p.evaluate(() => window.__musicPlays || 0));
+    // something interrupts the audio soon after launch (on an iPhone: the ad network starting up): it comes back by itself
+    await p.evaluate(() => window.__acs[window.__acs.length - 1].suspend());
+    const st1 = await p.evaluate(() => window.__acs[window.__acs.length - 1].state);
+    await p.waitForTimeout(2500);
+    const st2 = await p.evaluate(() => window.__acs[window.__acs.length - 1].state);
+    ok(st1 === 'suspended' && st2 === 'running', 'interrupted audio wakes up again without a tap', [st1, st2]);
 
     // The shop pauses a running service, and the service stays paused until Resume
     await clearSheets(p);
     await p.click('#introGo'); await p.waitForTimeout(800);
     await openShop(p);
+    await p.click('#checkBtn'); ck = await check();
+    ok(/Audio at launch \| created .*running.*music starts/.test(ck.text), 'the check shows what the audio did after launch', (ck.text.match(/Audio at launch \| [^|]*/) || [''])[0]);
+    await p.click('#checkClose'); await p.waitForTimeout(300); await openShop(p);
     const ps = await p.evaluate(() => ({ paused: document.getElementById('pauseBtn').classList.contains('on'), cover: !document.getElementById('pauseCover').hidden, ken: document.getElementById('kenSay') ? document.getElementById('kenSay').textContent : '' }));
     ok(ps.paused && ps.cover, 'opening the shop during a service pauses it', ps);
     await closeShop(p);

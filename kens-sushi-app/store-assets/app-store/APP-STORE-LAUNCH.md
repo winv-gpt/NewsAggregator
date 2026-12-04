@@ -77,6 +77,13 @@ Then, in Xcode:
 - On the iPhone, delete the app before installing the new build from TestFlight. iOS sometimes keeps the old
   home-screen icon after an update until the app is reinstalled or the phone restarts.
 
+**The rating prompt.** After a three-star service, from the player's third finished service on, the app asks
+Apple to show its "Enjoying Ken's Sushi?" stars. It asks at most once a month, and Apple itself shows the prompt
+no more than three times a year per person. **Apple never shows it in TestFlight builds**, so you won't see it
+there; it appears in the App Store version. Run from Xcode straight onto a plugged-in iPhone, it appears each
+time, but tapping the stars there sends nothing. The plugin behind it came with `npm install`; if Xcode says a
+package is missing, choose **File › Packages › Resolve Package Versions**.
+
 ### 1.3 Run the check
 In the app: **Shop › Shop or ads not working?** (at the bottom of the shop). Wait a few seconds, then take a
 screenshot and send it to Claude. Red lines are problems:

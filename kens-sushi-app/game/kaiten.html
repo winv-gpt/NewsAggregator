@@ -3719,6 +3719,27 @@ function showSummary(){
   setTimeout(() => { if (openId === 'sheetWin' && !cardP) prepareCard(); }, reduceMotion ? 300 : 1600);
   $('winPrimary').textContent = 'Next level';
   openSheet('sheetWin', false);
+  maybeAskReview();
+}
+// The App Store rating prompt (the app only). Asked on a good moment: the summary of a three-star service, from the
+// player's third finished service on, at most once a month and three times a year. It waits until Ken has raised
+// his knife, and skips if the player has already moved on. The store decides whether its prompt actually appears.
+const REVIEW_GAP = 30 * 864e5, REVIEW_YEAR = 365 * 864e5;
+function reviewDue(now){
+  if (!APP || !APP.review || !G || G.failed || (G.stars || 0) < 3 || (S.stats.finished || 0) < 3) return false;
+  const asks = (S.review && S.review.asks) || [], last = asks[asks.length - 1] || 0;
+  return now - last >= REVIEW_GAP && asks.filter(t => now - t < REVIEW_YEAR).length < 3;
+}
+function maybeAskReview(){
+  if (!reviewDue(Date.now())) return;
+  const svcNo = S.stats.finished;
+  setTimeout(() => {
+    if (openId !== 'sheetWin' || S.stats.finished !== svcNo || !reviewDue(Date.now())) return;
+    S.review = S.review || {asks: []};
+    S.review.asks.push(Date.now()); if (S.review.asks.length > 6) S.review.asks.splice(0, S.review.asks.length - 6);
+    save(); track('review_asked', where() + ' · ' + yen(G.rev || 0));
+    APP.review.ask();
+  }, reduceMotion ? 1200 : 2600);
 }
 // Where this service's takings put you on today's board: the player just above you, you, and the one just below,
 // how many places this service moved you, and what it takes to pass the next player (or how far you lead).

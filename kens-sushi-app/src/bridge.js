@@ -3,7 +3,7 @@
 // The game was built as a web page that runs inside Claude, where `window.claude.use(...)` hands it a shared
 // database (rankings), the player's identity and a file saver. In the app this file stands in for all of that,
 // and adds what a store app needs: saves that the phone won't clear, real purchases (RevenueCat), real ads
-// (AdMob, with the consent and tracking prompts), the share sheet, store links and the Android back button.
+// (AdMob, with the consent and tracking prompts), the share sheet, Apple's rating prompt, store links and the Android back button.
 //
 // Everything is optional. With nothing configured in app-config.js the game still runs: rankings stay on the
 // phone, the shop says it can't be reached, and no ads are offered. Once a key is filled in, that part lights up.
@@ -15,6 +15,7 @@ import { Filesystem as FilesystemPlugin, Directory } from '@capacitor/filesystem
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Purchases as PurchasesPlugin } from '@revenuecat/purchases-capacitor';
 import { AdMob as AdMobPlugin, RewardAdPluginEvents, InterstitialAdPluginEvents } from '@capacitor-community/admob';
+import { InAppReview as InAppReviewPlugin } from '@capacitor-community/in-app-review';
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
 import { getFirestore, collection, doc, onSnapshot, setDoc, Timestamp } from 'firebase/firestore';
@@ -24,6 +25,7 @@ const CFG = window.KEN_CONFIG || {};
 const T = window.__kenTestPlugins || null;
 const App = T ? T.App : AppPlugin, Preferences = T ? T.Preferences : PreferencesPlugin, Share = T ? T.Share : SharePlugin;
 const Filesystem = T ? T.Filesystem : FilesystemPlugin, Purchases = T ? T.Purchases : PurchasesPlugin, AdMob = T ? T.AdMob : AdMobPlugin;
+const InAppReview = T ? T.InAppReview : InAppReviewPlugin;
 const native = T ? true : Capacitor.isNativePlatform();
 const platform = T ? T.platform : Capacitor.getPlatform();   // 'ios', 'android' or 'web'
 const log = (...a) => { if (CFG.debug) console.log('[ken]', ...a); };
@@ -269,6 +271,19 @@ const downloads = {
   }
 };
 
+// ---------- The rating prompt ----------
+// Apple's own "Enjoying Ken's Sushi?" stars (Google's in-app review on Android). The game decides when to ask;
+// the store decides whether it actually shows (Apple: at most three times a year, never in TestFlight builds).
+function makeReview(){
+  if (!native || !InAppReview) return null;
+  return {
+    ask: async () => {
+      try { await within(InAppReview.requestReview(), 5000); log('review asked'); return true; }
+      catch (e) { log('review prompt failed', why(e)); return false; }
+    }
+  };
+}
+
 // ---------- Start ----------
 async function boot(){
   await restoreSaves();
@@ -279,7 +294,8 @@ async function boot(){
     link: (platform === 'android' ? links.playStore : links.appStore) || links.appStore || links.playStore || '',
     links,
     store: makeStore(),
-    ads: makeAds()
+    ads: makeAds(),
+    review: makeReview()
   };
   // Shop › "Shop or ads not working?": rows of [label, value, problem?]
   window.KEN_APP.check = async () => {

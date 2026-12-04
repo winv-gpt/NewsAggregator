@@ -4,7 +4,7 @@
 //  B. A pretend iPhone, with stand-ins for the native plugins: the save comes back from app storage, the store's
 //     prices show, purchases grant only on success, Ken's Club follows the subscription (and restores), rewarded
 //     ads pay only when watched to the end, the consent and tracking prompts are asked, Android's back button
-//     closes sheets, the share picture goes to the share sheet, and the shop and ads check reports what the store
+//     closes sheets, the share picture goes to the share sheet, the rating prompt reaches Apple's, and the shop and ads check reports what the store
 //     and the ad network answered.
 //  D. An iPhone 15 Pro Max's Dynamic Island and home bar (59 px and 34 px): the top bar, the Shop button, the sheets
 //     and the board all stay clear of them.
@@ -51,6 +51,7 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     await openShop(p);
     const shown = await p.evaluate(() => ({ restore: getComputedStyle(document.getElementById('restoreBtn')).display !== 'none', invite: !!document.getElementById('shopInvite').offsetParent }));
     ok(shown.restore && !shown.invite, 'shop shows Restore purchases, hides the invite offer', shown);
+    ok(await p.evaluate(() => window.KEN_APP.review === null), 'no rating prompt outside the app (it needs the store)');
     ok(await p.evaluate(() => document.getElementById('adPrivacyWrap').hidden), 'no Ad privacy choices link where it isn’t required');
     const before = await shopSub(p);
     await p.click('[data-sku="wasabi5"]'); await p.waitForTimeout(500);
@@ -100,6 +101,7 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
         Preferences: { get: async ({ key }) => ({ value: prefs[key] == null ? null : prefs[key] }), set: async ({ key, value }) => { prefs[key] = value; sessionStorage.setItem('prefs', JSON.stringify(prefs)); L('prefs.set', key); } },
         App: { addListener: (ev, fn) => { window.__kenBack = fn; return Promise.resolve({ remove() {} }); }, minimizeApp: async () => L('minimize') },
         Share: { share: async o => L('share', o.files) },
+        InAppReview: { requestReview: async () => L('review') },
         Filesystem: { writeFile: async o => { L('write', o.path); return { uri: 'file:///cache/' + o.path }; } },
         Purchases: {
           configure: async o => L('rc.configure', o.apiKey),
@@ -219,6 +221,10 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     await p.evaluate(async () => { const dl = await window.claude.use('downloads'); await dl.save({ filename: 'kens-sushi.png', data: new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }) }); });
     const sh = await p.evaluate(() => window.__kenLog.filter(x => x[0] === 'write' || x[0] === 'share'));
     ok(sh.length === 2 && sh[1][1][0] === 'file:///cache/kens-sushi.png', 'share picture is saved and handed to the share sheet', sh);
+
+    // the rating prompt goes to Apple's (when to ask is the game's call: see the summary after a three-star service)
+    const asked = await p.evaluate(async () => { const r = await window.KEN_APP.review.ask(); return { r, log: window.__kenLog.filter(x => x[0] === 'review').length }; });
+    ok(asked.r === true && asked.log === 1, 'the rating prompt reaches Apple’s', asked);
 
     // Opening the app again (sound and music on): the music starts without a tap, as the iPhone app allows
     // (this browser runs with autoplay allowed, like the app's web view)

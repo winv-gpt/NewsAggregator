@@ -8,7 +8,8 @@ The files are in this folder:
 | `screenshots-6.3in/1-action.png` … `7-book.png` (1179 × 2556) | Version page › Previews and Screenshots › the **required** iPhone slot (6.3" display, iPhone 17 Pro size), in this order |
 | `screenshots-6.9in/1-action.png` … `7-book.png` (1290 × 2796) | The iPhone 6.9" Display slot (Pro Max size), in this order |
 | `app-preview.mp4` (886 × 1920, 29 s, with music) | The iPhone 6.9" slot, as the App Preview |
-| `creative-asset-5244x2950.png` | Version page › Product Page Information › **Header**, and the same file for **Search Results** (iOS 27) |
+| `creative-asset-5244x2950.png` | Version page › Product Page Information › **Header** (iOS 27) |
+| `search-results-3840x2560.png` | Version page › Product Page Information › **Search Results** (iOS 27) |
 | `iap-review-screenshot.png` | Review screenshot for any in-app purchase that still asks for one |
 | `app-icon-1024.png` | For reference only: the App Store takes the icon from the build |
 
@@ -142,7 +143,12 @@ Do this once Part 1 shows all 8 products and an ad loading.
 | Diagnostics › **Performance Data** and **Other Diagnostic Data** | Analytics | No | No | Google AdMob |
 
 Don't select contact info, health, financial info, precise location, contacts, photos, audio, browsing or search
-history, sensitive info, or crash data. The app collects none of them. Then press **Publish**.
+history, sensitive info, or crash data. The app collects none of them. Then press **Publish** (top right of
+the App Privacy page). Saved but unpublished answers don't count.
+
+The **Used for tracking? Yes** rows matter: the build asks Apple's tracking permission
+(`NSUserTrackingUsageDescription`) for AdMob, and App Store Connect refuses to add the version for review
+unless at least one data type says it's used for tracking.
 
 ### 3.5 The version page (iOS App › 1.0 Prepare for Submission)
 **Previews and Screenshots**
@@ -157,10 +163,12 @@ folder for that slot):
 **Product Page Information (Header and Search Results)**
 New in iOS 27: a wide picture at the top of the product page and on the app's search result. They're optional
 (without one, search shows the screenshots and preview), but they're the first thing people see.
-`creative-asset-5244x2950.png` is Apple's "universal" size, so one file serves both:
-- **Header** tab: **Upload** (or drag) `creative-asset-5244x2950.png`.
-- **Search Results** tab: use the header asset if offered, or upload the same file.
-- Press **Preview** to check Ken and the two tiles stay in view on every device. They sit inside Apple's safe area.
+- **Header** tab: **Upload** (or drag) `creative-asset-5244x2950.png` (Ken and two tiles on indigo).
+- **Search Results** tab: **Upload** `search-results-3840x2560.png`. It's made to win the tap in search:
+  "Every match makes sushi." beside a glowing matched pair of tuna tiles, an arrow to the tuna plate on the
+  belt, and Ken smiling behind it. It doesn't repeat the subtitle, which search shows under it anyway.
+- Press **Preview** to check nothing important is cut on any device. The headline, tiles, arrow, plate and Ken
+  all sit inside Apple's safe area; the noren, lanterns and the tile board below the belt are only decoration.
 
 **Promotional Text**
 ```
@@ -228,7 +236,9 @@ kaiten,mahjong,tile,match,puzzle,cooking,restaurant,japanese,fish,chef,conveyor,
 **In-App Purchases and Subscriptions:** tap **Select In-App Purchases or Subscriptions** and tick all 8. First
 in-app purchases can only be reviewed together with an app version, so this step matters.
 
-**Game Center:** off.
+**Game Center:** off. Scroll to the **Game Center** section near the bottom of the version page and make sure
+its checkbox is **unticked**, then **Save**. The app doesn't use Game Center (rankings and leagues run on
+Firebase), so the build has no Game Center key.
 
 **App Review Information**
 - Sign-in required: **No**.
@@ -266,3 +276,10 @@ either way. If Apple sends questions or a rejection, paste the message to Claude
    it. AdMob then checks `kenssushi.com/app-ads.txt` (already published) and starts serving full ads.
 3. **kenssushi.com:** Claude swaps "Coming soon" for an App Store button.
 4. **Google Play:** follows once Google's review clears.
+
+## If "Unable to Add for Review" appears
+
+| Message | Fix (no new build needed) |
+|---|---|
+| "You must add the com.apple.developer.game-center key in Xcode." | Version page › **Game Center** section › untick the checkbox › **Save**. Also check **Features › Game Center** has no leaderboards or achievements you made by mistake. |
+| "Your app contains NSUserTrackingUsageDescription… update your App Privacy response…" | **App Privacy** › **Edit** next to Data Types › make sure **Device ID**, **Coarse Location**, **Product Interaction** and **Advertising Data** are selected › for each, answer **Yes** to "used for tracking" › **Save** › **Publish**. See 3.4. |

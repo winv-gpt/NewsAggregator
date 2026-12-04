@@ -164,14 +164,14 @@ folder for that slot):
 New in iOS 27: a wide picture at the top of the product page and on the app's search result. They're optional
 (without one, search shows the screenshots and preview), but they're the first thing people see.
 - **Header** tab: **Upload** (or drag) `creative-asset-5244x2950.png` (Ken and two tiles on indigo).
-- **Search Results** tab: **Upload** `search-results-3840x2560.png`. A sushi counter under an indigo noren:
-  Ken with his knife raised at his board, a glowing matched pair of tuna tiles with a dotted arrow down to a
-  tuna plate on the belt, and "MATCH TILES, MAKE SUSHI" in the brush lettering with the red bar above the belt.
-  Along the bottom are a row of tiles and Katsu's gold Top Prize box. It doesn't repeat the subtitle, which
-  search shows under it anyway.
-- Press **Preview** to check the crops. Ken, the pair, the lettering and the belt sit inside Apple's safe area,
-  so every device shows them. The noren, the tile row and Katsu's box are in the outer band, which only the
-  wider crops show.
+- **Search Results** tab: **Upload** `search-results-3840x2560.png`. A sushi counter under a full indigo noren:
+  Ken smiling with his knife raised at his board, a glowing matched pair of tuna tiles with a curving dotted
+  arrow down to the tuna plate, plates riding the hinoki belt, and "MATCH TILES, MAKE SUSHI" in the brush
+  lettering with the red bar. Along the bottom are all 22 fish tiles and Katsu's gold Top Prize box. It doesn't
+  repeat the subtitle, which search shows under it anyway.
+- Press **Preview** to check the crops. Ken, the pair, the lettering and the plates sit inside Apple's safe
+  area, so every device shows them. The noren, the fish tiles and Katsu's box are in the outer band, which only
+  the wider crops show.
 
 **Promotional Text**
 ```

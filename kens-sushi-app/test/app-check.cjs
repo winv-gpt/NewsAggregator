@@ -8,6 +8,8 @@
 //     and the ad network answered.
 //  D. An iPhone 15 Pro Max's Dynamic Island and home bar (59 px and 34 px): the top bar, the Shop button, the sheets
 //     and the board all stay clear of them.
+//  E. A first launch where those insets arrive after the board was first fitted: the board re-fits, so the bottom
+//     tools stay on screen.
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
 const WWW = path.join(__dirname, '..', 'www');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain' };
@@ -285,6 +287,31 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     await p.tap('#shopBtn'); await p.waitForTimeout(500);
     const sh = await p.evaluate(() => ({ open: !document.getElementById('sheetShop').hidden, top: Math.round(document.getElementById('sheetShop').getBoundingClientRect().top) }));
     ok(sh.open && sh.top >= 59, 'a tap opens the shop, and the sheet stays below the Dynamic Island', sh);
+    ok(errs.length === 0, 'no page errors', errs);
+    await c.close();
+  }
+
+  // ---------- E. First launch: the insets arrive after the board was first fitted ----------
+  // An iPhone's web view can report the Dynamic Island and home bar only after the first layout on the app's first
+  // launch. The board must re-fit so the bottom tools (wasabi, hints, tea) stay on screen without scrolling.
+  console.log('E. first launch: insets arrive late');
+  {
+    const c = await b.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true }), p = await c.newPage(), errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    await p.route('**/app-config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.KEN_CONFIG = {links: {}, revenuecat: {}, admob: {test: true}, firebase: null};' }));
+    await p.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.setProperty('--sat', '0px'); document.documentElement.style.setProperty('--sab', '0px'); }); });
+    await p.goto(base); await p.waitForTimeout(2500); await clearSheets(p);
+    if (await p.evaluate(() => { const c = document.getElementById('introCover'); return c && !c.hidden && getComputedStyle(c).display !== 'none'; })){ await p.tap('#introGo'); await p.waitForTimeout(1200); }
+    await p.waitForTimeout(5500);   // past the start-up re-checks, so only the layout observers can fix what follows
+    const hud = () => p.evaluate(() => Math.round(document.getElementById('hud').getBoundingClientRect().bottom));
+    const before = await hud();
+    await p.evaluate(() => { document.documentElement.style.setProperty('--sat', '59px'); document.documentElement.style.setProperty('--sab', '34px'); });
+    await p.waitForTimeout(300);
+    const after = await hud();
+    ok(after <= 852 - 34 && after >= 852 - 34 - 40, 'late insets: the board re-fits and the tools stay on screen', { before, after, limit: 852 - 34 });
+    await p.evaluate(() => { const d = document.createElement('div'); d.id = 'lateLine'; d.style.height = '48px'; const t = document.getElementById('tray'); t.parentNode.insertBefore(d, t); });
+    await p.waitForTimeout(300);
+    ok(await hud() <= 852 - 34, 'something above the board grows: the tools stay on screen', await hud());
     ok(errs.length === 0, 'no page errors', errs);
     await c.close();
   }

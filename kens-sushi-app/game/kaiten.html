@@ -2761,10 +2761,13 @@ function buildBoard(){
   P.tiles.forEach((t, i) => { h += '<button class="tile" data-i="' + i + '" style="z-index:' + (t.z * 1000 + t.y * 30 + t.x + 1) + '"><span class="face"><svg aria-hidden="true"><use href="#face-' + G.faces[i] + '" width="100%" height="100%"/></svg></span></button>'; });
   board.innerHTML = h;
   tileEls = [...board.children].map((el, i) => ({el, use:el.querySelector('use'), face:G.faces[i]}));
-  layoutBoard();
+  layoutBoard(true);
 }
-function layoutBoard(){
-  if (!P || !tileEls.length) return;
+// Fits the board between what's above it and the bottom tools. Returns true if it changed anything; with nothing it
+// measures having moved, it does no work (it runs on every resize and layout change, see refitBoard).
+let fitKey = '';
+function layoutBoard(force){
+  if (!P || !tileEls.length) return false;
   const tray = $('tray'), cs = getComputedStyle(tray);
   const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const W = tray.clientWidth - padX;
@@ -2774,7 +2777,10 @@ function layoutBoard(){
   const vh = $('vhProbe').offsetHeight || window.innerHeight;
   const top = tray.getBoundingClientRect().top + window.scrollY;
   const sab = parseFloat(getComputedStyle($('vhProbe')).paddingBottom) || 0; // iPhone home indicator
-  const availH = vh - top - $('hud').offsetHeight - 18 - padY - sab;
+  const hudH = $('hud').offsetHeight, key = [W, vh, Math.round(top), hudH, sab, padY, tileEls.length].join();
+  if (!force && key === fitKey) return false;
+  fitKey = key;
+  const availH = vh - top - hudH - 18 - padY - sab;
   const uw = (W - 2) / (Wh + (Z + 1) * k), uv = (availH - 4) / (Hh * ratio + (Z + 1) * k);
   const u = Math.min(uw, Math.max(uv, 14)), e = u * k, uh = u * ratio;
   const bh = Math.ceil(Hh * uh + (Z + 1) * e + 4);
@@ -2791,6 +2797,15 @@ function layoutBoard(){
     s.left = (t.x * u + (Z - t.z) * e).toFixed(2) + 'px'; s.top = (t.y * uh + (Z - t.z) * e).toFixed(2) + 'px';
     s.width = (2 * u).toFixed(2) + 'px'; s.height = (2 * uh).toFixed(2) + 'px';
   });
+  return true;
+}
+// Re-fit whenever anything the board is measured against moves, once per frame. On an iPhone's first launch the
+// safe-area insets (Dynamic Island, home bar) can arrive after the first fit, and lines above the board can grow;
+// without this the bottom tools would sit below the screen until the next launch.
+let refitQ = 0;
+function refitBoard(){
+  if (refitQ) return;
+  refitQ = requestAnimationFrame(() => { refitQ = 0; if (layoutBoard() && svc) positionPlates(); });
 }
 
 // ---------- Matching pairs ----------
@@ -4786,7 +4801,13 @@ function bind(){
   // the level line's room changes with the mood badge, the screen width and the fonts arriving
   if (window.ResizeObserver) new ResizeObserver(() => fitEyebrow()).observe($('eyebrow'));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitEyebrow);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutBoard);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitBoard);
+  // (the app pads the page element with the insets; only its border box changes when they arrive)
+  if (window.ResizeObserver){ const ro = new ResizeObserver(refitBoard); ro.observe(document.documentElement, {box:'border-box'}); ro.observe(document.body); ro.observe($('hud')); }
+  if (window.visualViewport) visualViewport.addEventListener('resize', refitBoard);
+  ['pageshow', 'orientationchange'].forEach(ev => window.addEventListener(ev, refitBoard));
+  document.addEventListener('visibilitychange', refitBoard);
+  [300, 1000, 2500, 5000].forEach(ms => setTimeout(refitBoard, ms));   // the insets settle within the first seconds
 }
 function syncCfg(){ [['cfgPatience', 'patience'], ['cfgRush', 'rush'], ['cfgMenu', 'menu'], ['cfgWaste', 'waste'], ['cfgCatch', 'catchMult'], ['cfgReview', 'review'], ['cfgInter', 'interEvery'], ['cfgReward', 'rewardWasabi'], ['cfgEcpmR', 'ecpmR'], ['cfgEcpmI', 'ecpmI'], ['cfgShare', 'sharePct']].forEach(([id, k]) => { $(id).value = String(S.cfg[k]); }); }
 

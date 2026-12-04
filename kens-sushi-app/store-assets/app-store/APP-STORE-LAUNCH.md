@@ -78,9 +78,8 @@ Do this once Part 1 shows all 8 products and an ad loading.
    From then on, never tap your own ads: Google can suspend an AdMob account for it. To keep test ads on your own
    iPhone, run the app once from Xcode with the iPhone plugged in. The Xcode console prints a line containing
    your test device ID; add that ID in **AdMob › Settings › Test devices**.
-2. **The App Store link.** In App Store Connect › your app › **App Information**, copy the **Apple ID** (a
-   10-digit number) and send it to Claude. Claude adds `https://apps.apple.com/app/id<Apple ID>` to the app's
-   share text. The link starts working on launch day.
+2. **The App Store link.** Done: the app's share text links to `https://apps.apple.com/app/id6838255629`
+   (Apple ID 6838255629). The link starts working on launch day.
 3. `npm run release`, raise **Build** by one, then **Archive › Distribute** as in 1.2. Submit this build in Part 3.
 
 ---
@@ -193,7 +192,7 @@ kaiten,mahjong,tile,match,puzzle,cooking,restaurant,japanese,fish,chef,conveyor,
 |---|---|
 | Support URL | `https://kenssushi.com/support/` |
 | Marketing URL | `https://kenssushi.com` (AdMob reads app-ads.txt from here) |
-| Version | `1.0` |
+| Version | The same as **Version** in Xcode › App target › General (build 2 was `1.1`). They must match, or the build can't be picked. |
 | Copyright | `2026 C Vareekasem` |
 | Routing App Coverage File | leave empty |
 

@@ -4,7 +4,7 @@
 window.KEN_CONFIG = {
   // Links shown in the shop and used in the share text. Both stores need the terms and privacy pages.
   links: {
-    appStore: '',        // https://apps.apple.com/app/id0000000000 (App Store Connect shows the ID once the app exists)
+    appStore: 'https://apps.apple.com/app/id6838255629',   // Ken's Sushi's Apple ID (App Store Connect › App Information); works from launch day
     playStore: '',       // https://play.google.com/store/apps/details?id=com.example.kenssushi
     terms: 'https://kenssushi.com/terms/',       // Terms of Use (Apple requires them for the Ken's Club subscription)
     privacy: 'https://kenssushi.com/privacy/',   // Privacy Policy

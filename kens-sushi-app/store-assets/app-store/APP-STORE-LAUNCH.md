@@ -166,9 +166,10 @@ New in iOS 27: a wide picture at the top of the product page and on the app's se
 - **Header** tab: **Upload** (or drag) `creative-asset-5244x2950.png` (Ken and two tiles on indigo).
 - **Search Results** tab: **Upload** `search-results-3840x2560.png`. It's made to win the tap in search:
   "Every match makes sushi." beside a glowing matched pair of tuna tiles, an arrow to the tuna plate on the
-  belt, and Ken smiling behind it. It doesn't repeat the subtitle, which search shows under it anyway.
-- Press **Preview** to check nothing important is cut on any device. The headline, tiles, arrow, plate and Ken
-  all sit inside Apple's safe area; the noren, lanterns and the tile board below the belt are only decoration.
+  belt, and Ken and Katsu (on the cushion) behind it. It doesn't repeat the subtitle, which search shows under
+  it anyway.
+- Press **Preview** to check nothing important is cut on any device. The headline, tiles, arrow, plate, Ken and
+  Katsu all sit inside Apple's safe area; the slim noren, small lanterns and the counter are only decoration.
 
 **Promotional Text**
 ```

@@ -9,7 +9,7 @@
     "release": "KEN_RELEASE=1 npm run sync",
     "ios": "npm run sync && npx cap open ios",
     "android": "npm run sync && npx cap open android",
-    "assets": "npx @capacitor/assets generate --ios --android --iconBackgroundColor '#22365E' --iconBackgroundColorDark '#22365E' --splashBackgroundColor '#F1ECE2' --splashBackgroundColorDark '#0F1522'"
+    "assets": "npx @capacitor/assets generate --ios --android --iconBackgroundColor '#E6C895' --iconBackgroundColorDark '#E6C895' --splashBackgroundColor '#F1ECE2' --splashBackgroundColorDark '#0F1522'"
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.4.2",

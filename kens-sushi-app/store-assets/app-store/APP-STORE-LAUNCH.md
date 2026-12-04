@@ -31,6 +31,10 @@ missing in the setup.
    - Under **In-app purchase key configuration**, an In-App Purchase Key (.p8) is uploaded. Make one in App
      Store Connect › Users and Access › Integrations › In-App Purchase › Generate. RevenueCat can't confirm
      purchases without this key.
+   - Under **Apple Server to Server notification settings**, copy the URL into App Store Connect › your app ›
+     App Information › **App Store Server Notifications** (Production and Sandbox, Version 2). RevenueCat then
+     hears straight away about renewals, cancellations and offers players accept outside the app, such as a
+     retention offer on Apple's cancel screen.
 4. **Xcode › App target › Build Settings:** search **Other Linker Flags** and add `-ObjC` next to
    `$(inherited)`. Google's ad SDK needs this setting when it's added the way this project adds it.
 5. **AdMob › Privacy & messaging › European regulations (GDPR):** create a message, choose the **Ken's Sushi

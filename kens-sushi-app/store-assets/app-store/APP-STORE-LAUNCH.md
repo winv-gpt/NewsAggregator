@@ -8,6 +8,7 @@ The files are in this folder:
 | `screenshots-6.3in/1-action.png` … `7-book.png` (1179 × 2556) | Version page › Previews and Screenshots › the **required** iPhone slot (6.3" display, iPhone 17 Pro size), in this order |
 | `screenshots-6.9in/1-action.png` … `7-book.png` (1290 × 2796) | The iPhone 6.9" Display slot (Pro Max size), in this order |
 | `app-preview.mp4` (886 × 1920, 29 s, with music) | The iPhone 6.9" slot, as the App Preview |
+| `creative-asset-5244x2950.png` | Version page › Product Page Information › **Header**, and the same file for **Search Results** (iOS 27) |
 | `iap-review-screenshot.png` | Review screenshot for any in-app purchase that still asks for one |
 | `app-icon-1024.png` | For reference only: the App Store takes the icon from the build |
 
@@ -152,6 +153,14 @@ folder for that slot):
 - **iPhone 6.9" Display (Pro Max size):** `app-preview.mp4` first, then the 7 screenshots from
   `screenshots-6.9in`, in order. Under "Set poster frame", pick a frame with the full board.
 - iPad: none needed (the app is iPhone-only).
+
+**Product Page Information (Header and Search Results)**
+New in iOS 27: a wide picture at the top of the product page and on the app's search result. They're optional
+(without one, search shows the screenshots and preview), but they're the first thing people see.
+`creative-asset-5244x2950.png` is Apple's "universal" size, so one file serves both:
+- **Header** tab: **Upload** (or drag) `creative-asset-5244x2950.png`.
+- **Search Results** tab: use the header asset if offered, or upload the same file.
+- Press **Preview** to check Ken and the two tiles stay in view on every device. They sit inside Apple's safe area.
 
 **Promotional Text**
 ```

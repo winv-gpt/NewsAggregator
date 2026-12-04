@@ -67,7 +67,15 @@ Then, in Xcode:
 3. At the top, choose **Any iOS Device (arm64)**, then **Product › Archive**.
 4. In the Organizer: **Distribute App › App Store Connect › Distribute**.
 5. About 10–30 minutes later, the build appears in TestFlight. Install it on your iPhone: it should have the new
-   icon (the tuna tile with salmon and tuna nigiri).
+   icon (the tuna tile with salmon and tuna nigiri on hinoki wood).
+
+**If the build still shows the old indigo icon**, the archive was made without the hinoki icon:
+- In Terminal, in `kens-sushi-app`, run `git log -1 --format=%h -- ios/App/App/Assets.xcassets`. It should print
+  `b1c497b` or a later commit. If it prints something older, run `git pull` (on `claude/relaxed-edison-cqn24r`).
+- In Xcode, open **App › Assets › AppIcon**: it should show the hinoki icon.
+- **Product › Clean Build Folder** (Shift-Cmd-K), raise **Build** by one, then **Archive** and upload again.
+- On the iPhone, delete the app before installing the new build from TestFlight. iOS sometimes keeps the old
+  home-screen icon after an update until the app is reinstalled or the phone restarts.
 
 ### 1.3 Run the check
 In the app: **Shop › Shop or ads not working?** (at the bottom of the shop). Wait a few seconds, then take a
@@ -165,8 +173,8 @@ New in iOS 27: a wide picture at the top of the product page and on the app's se
 (without one, search shows the screenshots and preview), but they're the first thing people see.
 - **Header** tab: **Upload** (or drag) `creative-asset-5244x2950.png` (Ken and two tiles on indigo).
 - **Search Results** tab: **Upload** `search-results-3840x2560.png`. A sushi counter under a full indigo noren:
-  Ken smiling with his knife raised at his board, a glowing matched pair of tuna tiles with a curving dotted
-  arrow down to the tuna plate, plates riding the hinoki belt, and "MATCH TILES, MAKE SUSHI" in the brush
+  Ken smiling with his knife raised at his board, a glowing matched pair of tuna tiles up top with a dotted
+  arrow down to the tuna plate, plates riding the hinoki belt, and "MATCH TILES, MAKE SUSHI" in large brush
   lettering with the red bar. Along the bottom are all 22 fish tiles and Katsu's gold Top Prize box. It doesn't
   repeat the subtitle, which search shows under it anyway.
 - Press **Preview** to check the crops. Ken, the pair, the lettering and the plates sit inside Apple's safe

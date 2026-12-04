@@ -24,7 +24,7 @@ The web game wrapped with [Capacitor](https://capacitorjs.com), the same code fo
   - iOS: Swift Package Manager, with no CocoaPods needed.
   - Both: portrait only, iPhone-only on iOS, icons and launch screens generated.
 - **Shop and ads check.** Shop › "Shop or ads not working?" shows what the store and AdMob answered: products
-  found or missing, store and ad errors, a test ad load, tracking, consent and rankings.
+  found or missing, store and ad errors, a test ad load, tracking, consent, rankings and whether the music loaded.
 - **Safe areas.** The top bar, sheets and board stay clear of the Dynamic Island and the home bar. iOS runs in
   light mode, so the status bar text stays dark.
 - **`test/app-check.cjs`** checks all of this in a browser, with stand-ins for the phone plugins.

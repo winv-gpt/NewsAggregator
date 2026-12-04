@@ -72,6 +72,8 @@ screenshot and send it to Claude. Red lines are problems:
 - **Consent: error: Request consent info failed:** no published GDPR message in AdMob (1.1 point 5). After
   publishing, it can take up to an hour to reach the app. Then the line says **not required** (outside the EEA
   and UK) or **obtained**.
+- **Music: couldn't load:** the reason is shown in brackets. **Music: off** means the speaker button is set to
+  sound effects only, or to silent.
 
 ---
 

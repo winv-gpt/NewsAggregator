@@ -2102,14 +2102,23 @@ function actx(){
 // It fades in, sits under the sound effects, and picks up where it left off.
 const MUSIC_PARTS = [1459862, 1459862, 1459862, 1459862, 1642345].map((n, i) => ({url: 'music/ken-cozy-' + (i + 1) + '.mp3', len: n / 44100}));
 const MUSIC_PRE = 1, MUSIC_LEVEL = .13;
-const MUSIC = {on:false, started:false, failed:false, gain:null, bytes:{}, bufs:{}, loading:{}, srcs:[], idx:0, pos:0, nextIdx:0, nextAt:0, timer:0};
+const MUSIC = {on:false, started:false, failed:false, tries:0, error:'', gain:null, bytes:{}, bufs:{}, loading:{}, srcs:[], idx:0, pos:0, nextIdx:0, nextAt:0, timer:0};
+// The iPhone app's file server answers a plain request for an mp3 with no HTTP status, which fetch reads as status 0
+// ("not ok"), but it answers a ranged request properly (206). So ask for the whole file as a range, and still accept
+// a status-0 answer as long as the file is in it.
+function musicFetch(url){
+  return fetch(url, {headers: {Range: 'bytes=0-'}})
+    .then(r => { if (!r.ok && r.status !== 0) throw new Error('status ' + r.status); return r.arrayBuffer(); })
+    .then(ab => { if (!ab.byteLength) throw new Error('empty file'); return ab; });
+}
 function musicPart(i){   // part i decoded (a promise); the compressed file is kept, the decoded audio only while needed
   if (MUSIC.bufs[i]) return Promise.resolve(MUSIC.bufs[i]);
   if (MUSIC.failed || location.protocol === 'file:'){ MUSIC.failed = true; return Promise.resolve(null); }   // local test copies have no music files
-  if (!MUSIC.loading[i]) MUSIC.loading[i] = (MUSIC.bytes[i] ? Promise.resolve(MUSIC.bytes[i]) : fetch(MUSIC_PARTS[i].url).then(r => { if (!r.ok) throw new Error('music ' + r.status); return r.arrayBuffer(); }).then(ab => (MUSIC.bytes[i] = ab)))
-    .then(ab => new Promise((res, rej) => AC.decodeAudioData(ab.slice(0), res, rej)))
-    .then(b => { MUSIC.bufs[i] = b; delete MUSIC.loading[i]; return b; })
-    .catch(() => { delete MUSIC.loading[i]; if (!MUSIC.started) MUSIC.failed = true; return null; });
+  if (!MUSIC.loading[i]) MUSIC.loading[i] = (MUSIC.bytes[i] ? Promise.resolve(MUSIC.bytes[i]) : musicFetch(MUSIC_PARTS[i].url).then(ab => (MUSIC.bytes[i] = ab)))
+    .then(ab => new Promise((res, rej) => AC.decodeAudioData(ab.slice(0), res, e => rej(new Error('couldn’t decode' + (e && e.message ? ': ' + e.message : ''))))))
+    .then(b => { MUSIC.bufs[i] = b; delete MUSIC.loading[i]; MUSIC.error = ''; return b; })
+    // before the music has started, give up after three tries (each a tap apart); the check shows why
+    .catch(e => { delete MUSIC.loading[i]; MUSIC.error = 'part ' + (i + 1) + ': ' + ((e && e.message) || 'failed'); if (!MUSIC.started && ++MUSIC.tries >= 3) MUSIC.failed = true; return null; });
   return MUSIC.loading[i];
 }
 function musicWanted(){ return !!(S && S.sound && S.music !== false && AC && AC.primed && AC.state === 'running' && !document.hidden && openId !== 'sheetAd'); }
@@ -2139,11 +2148,20 @@ function musicStart(){
   MUSIC.started = true; musicSchedule(MUSIC.idx, t, Math.min(MUSIC.pos || 0, MUSIC_PARTS[MUSIC.idx].len - .05)); musicTrim();
   clearInterval(MUSIC.timer); MUSIC.timer = setInterval(musicPump, 1000); musicPump();
 }
+function musicState(){   // the Music line in the shop and ads check: [what's happening, is it a problem]
+  if (!S || !S.sound) return ['off (speaker button)', false];
+  if (S.music === false) return ['off: sound effects only (speaker button)', false];
+  if (MUSIC.started) return ['playing', false];
+  if (MUSIC.failed) return ['couldn’t load (' + (MUSIC.error || 'unknown') + ')', true];
+  if (MUSIC.error) return ['didn’t load yet, tries again at your next tap (' + MUSIC.error + ')', true];
+  if (Object.keys(MUSIC.loading).length) return ['loading', false];
+  return ['starts at your next tap', false];
+}
 function musicSync(){
   const want = musicWanted();
   if (want && !MUSIC.on){
     MUSIC.on = true;
-    musicPart(MUSIC.idx).then(b => { if (!b || !MUSIC.on || MUSIC.started) return; if (!musicWanted()){ MUSIC.on = false; return; } musicStart(); });
+    musicPart(MUSIC.idx).then(b => { if (!b){ MUSIC.on = false; return; } if (!MUSIC.on || MUSIC.started) return; if (!musicWanted()){ MUSIC.on = false; return; } musicStart(); });   // no music yet: the next tap tries again
   } else if (!want && MUSIC.on){
     MUSIC.on = false; clearInterval(MUSIC.timer);
     if (MUSIC.started){
@@ -4566,6 +4584,8 @@ function bind(){
       box.innerHTML = '<dt>Checking</dt><dd>Asking the store and the ad network. This can take a few seconds…</dd>';
       $('checkAgain').disabled = true; checkText = '';
       (APP.check ? APP.check() : Promise.reject(new Error('not available in this version'))).then(rows => {
+        const m = musicState(), at = rows.findIndex(r => r[0] === 'Checked');
+        rows.splice(at < 0 ? rows.length : at, 0, ['Music', m[0], m[1]]);
         checkText = rows.map(r => r[0] + ': ' + r[1]).join('\n');
         box.innerHTML = rows.map(r => '<dt>' + esc(r[0]) + '</dt><dd' + (r[2] ? ' class="bad"' : '') + '>' + esc(r[1]) + '</dd>').join('');
       }, e => { box.innerHTML = '<dt>Check</dt><dd class="bad">' + esc((e && e.message) || 'didn’t run') + '</dd>'; })

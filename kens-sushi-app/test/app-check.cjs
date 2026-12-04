@@ -69,6 +69,16 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     await p.route('**/app-config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.KEN_CONFIG = ' + JSON.stringify({
       links: { appStore: 'https://apps.apple.com/app/id123', playStore: 'https://play.google.com/store/apps/details?id=x', terms: 'https://example.com/terms', privacy: 'https://example.com/privacy' },
       revenuecat: { iosKey: 'appl_test', androidKey: 'goog_test', entitlement: 'club' }, admob: { test: true }, firebase: null }) }));
+    // The iPhone app's file server: an mp3 asked for as a range comes back properly (206); asked for plainly, it comes
+    // back with no HTTP status, which fetch reads as "not ok". A browser can't send status 0, so a 500 stands in for it.
+    const musicAsks = [];
+    await p.route('**/music/*.mp3', r => {
+      const range = r.request().headers()['range'];
+      musicAsks.push(range || 'plain');
+      if (!range) return r.fulfill({ status: 500, body: '' });
+      const body = fs.readFileSync(path.join(WWW, 'music', path.basename(r.request().url())));
+      r.fulfill({ status: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-' + (body.length - 1) + '/' + body.length, 'accept-ranges': 'bytes' }, body });
+    });
     await c.addInitScript(([today]) => {
       const log = window.__kenLog = [], L = (...a) => log.push(a);
       // iOS 17's audio session (Chromium has none): the game sets it from the speaker button
@@ -190,6 +200,12 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     const modes = [];
     for (let i = 0; i < 4; i++){ await p.click('#soundBtn'); await p.waitForTimeout(150); modes.push(await p.evaluate(() => navigator.audioSession.type)); }
     ok(modes.join() === 'playback,ambient,ambient,playback', 'speaker button: music on → heard in Silent Mode, effects only or off → follow Silent Mode', modes);
+    // the music loads from the iPhone's file server and plays; the check says so
+    await p.waitForTimeout(3000);
+    await openShop(p); await p.click('#checkBtn');
+    ck = await check();
+    ok(/Music \| playing/.test(ck.text) && !ck.bad.includes('Music'), 'the music loads from the app’s file server (as a range) and plays', { music: (ck.text.match(/Music \| [^|]*/) || [''])[0], asks: musicAsks });
+    await p.click('#checkClose'); await p.waitForTimeout(300); await clearSheets(p);
 
     // the share picture goes to the share sheet
     await p.evaluate(async () => { const dl = await window.claude.use('downloads'); await dl.save({ filename: 'kens-sushi.png', data: new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }) }); });

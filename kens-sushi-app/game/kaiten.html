@@ -807,7 +807,11 @@ html:not(.in-app) [data-app]{display:none!important}
 
 /* The share picture, shown when it can't be shared or saved directly */
 .sharefig{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
-.sharefig img{width:min(100%,260px);height:auto;border-radius:12px;box-shadow:var(--shadow);-webkit-touch-callout:default;user-select:auto}
+.sharefig img{width:min(100%,320px);height:auto;border-radius:14px;box-shadow:var(--shadow);-webkit-touch-callout:default;user-select:auto}
+.sharefig.reveal img{animation:revealCard .55s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes revealCard{from{opacity:0;transform:scale(.82) rotate(-2deg)}to{opacity:1;transform:none}}
+.sharefig .sharebtn{width:min(100%,320px);margin-top:4px;padding:12px 16px;font-size:15px}
+.sharefig .sharebtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sharefig figcaption{font-size:12.5px;color:var(--ink-2);font-weight:600}
 
 /* Notifications */
@@ -1195,11 +1199,11 @@ html:not(.in-app) [data-app]{display:none!important}
     <p class="helpnote" id="helpNote" hidden></p>
     <p class="goalline" id="goalLine" hidden></p>
     <div class="sumrank" id="sumRank" aria-live="polite"></div>
-    <figure class="sharefig" id="shareFig" hidden><img id="sharePrev" alt="Your result as a picture: Ken with his knife raised, your earnings, stars and league place"><figcaption>Press and hold the picture to save or share it.</figcaption></figure>
+    <figure class="sharefig" id="shareFig" hidden><img id="sharePrev" alt="Your winnings as a picture: Ken with his knife raised, your earnings, stars and league place"><button class="btn primary sharebtn" id="shareBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>Share</button><figcaption id="shareCap" hidden>Press and hold the picture to save or share it.</figcaption></figure>
     <label for="shareText" class="fine" id="shareLabel" hidden>Select the text and copy it:</label>
     <textarea id="shareText" readonly hidden></textarea>
     <div class="actions">
-      <button class="btn" id="challengeBtn">Challenge a friend</button>
+      <button class="btn" id="challengeBtn">Reveal my winnings</button>
       <button class="btn primary" id="winPrimary"></button>
     </div>
   </section>
@@ -3708,10 +3712,10 @@ function showSummary(){
   const gold = G.goldGot && P.golden >= 0;
   $('goldNote').hidden = !gold;
   if (gold) $('goldNote').textContent = '✦ Golden catch: ' + FACES[P.golden].name + ', ' + FACES[P.golden].en + '. Its plates sold at three times the price.';
-  $('challengeBtn').hidden = false;
-  $('shareText').hidden = true; $('shareLabel').hidden = true; $('shareFig').hidden = true; cardP = null;
+  $('challengeBtn').hidden = false; $('challengeBtn').disabled = false; $('challengeBtn').textContent = 'Reveal my winnings';
+  $('shareText').hidden = true; $('shareLabel').hidden = true; $('shareFig').hidden = true; $('shareFig').classList.remove('reveal'); $('shareCap').hidden = true; cardP = null;
   renderRankLine();
-  // draw the picture once Ken has raised his knife and the ranking has loaded, so a tap on Challenge shares at once
+  // draw the picture once Ken has raised his knife and the ranking has loaded, so Reveal my winnings shows it at once
   setTimeout(() => { if (openId === 'sheetWin' && !cardP) prepareCard(); }, reduceMotion ? 300 : 1600);
   $('winPrimary').textContent = 'Next level';
   openSheet('sheetWin', false);
@@ -4466,39 +4470,49 @@ const SHARE_CUSHION = {ken:[50, 688, 1], counter:[900, 1306, 1], stars:[858, 698
 let shareCushionAt = 'counter';
 let cardP = null, cardUrl = '';
 function prepareCard(){ cardP = drawShareCard().catch(() => null); return cardP; }
-async function challengeFriend(){
+// "Reveal my winnings": show the picture itself, with a Share button under it.
+async function revealWinnings(){
+  const btn = $('challengeBtn'); btn.disabled = true; btn.textContent = 'Revealing…';
+  const blob = await (cardP || prepareCard());
+  btn.disabled = false; btn.textContent = 'Reveal my winnings';
+  if (openId !== 'sheetWin') return;
+  if (!blob){ copyText(challengeText(), 'Challenge copied. Send it to a friend.'); return; }
+  if (cardUrl) URL.revokeObjectURL(cardUrl);
+  cardUrl = URL.createObjectURL(blob);
+  const fig = $('shareFig');
+  $('sharePrev').src = cardUrl; fig.classList.remove('reveal'); fig.hidden = false; void fig.offsetWidth; fig.classList.add('reveal');
+  btn.hidden = true;
+  setTimeout(() => { fig.scrollIntoView({block:'nearest', behavior:reduceMotion ? 'auto' : 'smooth'}); $('shareBtn').focus({preventScroll:true}); }, 60);
+  track('winnings_revealed', yen(G.rev || 0));
+}
+async function shareWinnings(){
   const text = challengeText(), v = g => g ? yen(g.rev) + ' this week' : yen((S.days[today()] || {}).rev || 0) + ' today', label = v(leagueGroup(weekKey()));
   let copied = false;
   try { navigator.clipboard.writeText(text).then(() => { copied = true; }, () => {}); } catch (e) {}
   S.stats.challenges++; renderBiz(); save();
   const blob = await (cardP || prepareCard());
-  // 1. the share sheet (the app, phones)
+  // 1. the share sheet (phones, browsers that share files)
   if (blob && navigator.share && navigator.canShare){
-    const file = new File([blob], 'kens-sushi-station.png', {type:'image/png'});
+    const file = new File([blob], 'kens-sushi-winnings.png', {type:'image/png'});
     if (navigator.canShare({files:[file]})){
       try { await navigator.share({files:[file], text}); track('challenge_shared', label + ' · share sheet'); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
   }
-  // 2. the page's downloads capability
+  // 2. the downloads capability (in the app it opens the share sheet with the picture)
   let dl = null;
   try { dl = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
   if (blob && dl){
     try {
-      await dl.save({filename:'kens-sushi.png', data:blob});
-      toast(copied ? 'Picture saved and challenge copied. Send both to a friend.' : 'Picture saved. Send it to a friend.');
+      await dl.save({filename:'kens-sushi-winnings.png', data:blob});
+      if (!(window.KEN_APP && window.KEN_APP.platform && window.KEN_APP.platform !== 'web')) toast(copied ? 'Picture saved and challenge copied. Send both to a friend.' : 'Picture saved. Send it to a friend.');
       track('challenge_shared', label + ' · picture saved'); return;
     } catch (e) { if (e && (e.code === 'declined' || e.code === 'rate_limited')) return; }
   }
-  // 3. show the picture to press and hold, with the text to copy
-  if (blob){
-    if (cardUrl) URL.revokeObjectURL(cardUrl);
-    cardUrl = URL.createObjectURL(blob);
-    $('sharePrev').src = cardUrl; $('shareFig').hidden = false;
-    setTimeout(() => $('shareFig').scrollIntoView({block:'nearest', behavior:reduceMotion ? 'auto' : 'smooth'}), 60);
-  }
+  // 3. nothing can share here: press and hold the picture, and copy the text
+  $('shareCap').hidden = false;
   if (!copied) setTimeout(() => { if (!copied && openId === 'sheetWin'){ const ta = $('shareText'); ta.value = text; ta.hidden = false; $('shareLabel').hidden = false; } }, 300);
-  toast(blob ? 'Press and hold the picture to save or share it.' : 'Challenge copied. Send it to a friend.');
+  toast('Press and hold the picture to save or share it.');
   track('challenge_shared', label + ' · picture shown');
 }
 function streak(){ const d = new Date(); if (!S.daily[dayKey(d)]) d.setDate(d.getDate() - 1); let c = 0; while (S.daily[dayKey(d)]){ c++; d.setDate(d.getDate() - 1); } return c; }
@@ -4702,7 +4716,8 @@ function bind(){
   $('starterBuy').addEventListener('click', () => { buy('starter'); track('starter_bought', 'level ' + S.level); starterNext(); });
   $('starterNo').addEventListener('click', () => { track('starter_declined', 'level ' + S.level); starterNext(); });
   $('stWasabi').innerHTML = WASABI_ICON; $('stHint').innerHTML = $('hintBtn').querySelector('svg').outerHTML; $('stClub').innerHTML = TEA_ICON;
-  $('challengeBtn').addEventListener('click', challengeFriend);
+  $('challengeBtn').addEventListener('click', revealWinnings);
+  $('shareBtn').addEventListener('click', shareWinnings);
   const invite = () => copyText("Join me at Ken's Sushi, a sushi tile-matching game. Use my code " + inviteCode() + ' and we both get 2 wasabi. 🍣 ' + appLink(), 'Invite copied. You both get 2 wasabi when they finish a service (simulated).', () => { S.stats.invites++; track('invite_copied', inviteCode()); renderBiz(); save(); });
   $('shopInvite').addEventListener('click', invite);
   $('failWasabi').addEventListener('click', useWasabi);

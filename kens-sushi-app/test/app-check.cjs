@@ -81,6 +81,9 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     });
     await c.addInitScript(([today]) => {
       const log = window.__kenLog = [], L = (...a) => log.push(a);
+      // notes when a long sound (the music: each part is about half a minute) starts playing
+      const st = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...a){ if (this.buffer && this.buffer.duration > 20) window.__musicPlays = (window.__musicPlays || 0) + 1; return st.apply(this, a); };
       // iOS 17's audio session (Chromium has none): the game sets it from the speaker button
       Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true });
       // app storage that survives a reload, seeded with a level 9 save the web view has "lost"
@@ -211,6 +214,22 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     await p.evaluate(async () => { const dl = await window.claude.use('downloads'); await dl.save({ filename: 'kens-sushi.png', data: new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }) }); });
     const sh = await p.evaluate(() => window.__kenLog.filter(x => x[0] === 'write' || x[0] === 'share'));
     ok(sh.length === 2 && sh[1][1][0] === 'file:///cache/kens-sushi.png', 'share picture is saved and handed to the share sheet', sh);
+
+    // Opening the app again (sound and music on): the music starts without a tap, as the iPhone app allows
+    // (this browser runs with autoplay allowed, like the app's web view)
+    await p.reload(); await p.waitForTimeout(4000);
+    ok(await p.evaluate(() => window.__musicPlays > 0), 'the music plays as soon as the app opens, before any tap', await p.evaluate(() => window.__musicPlays || 0));
+
+    // The shop pauses a running service, and the service stays paused until Resume
+    await clearSheets(p);
+    await p.click('#introGo'); await p.waitForTimeout(800);
+    await openShop(p);
+    const ps = await p.evaluate(() => ({ paused: document.getElementById('pauseBtn').classList.contains('on'), cover: !document.getElementById('pauseCover').hidden, ken: document.getElementById('kenSay') ? document.getElementById('kenSay').textContent : '' }));
+    ok(ps.paused && ps.cover, 'opening the shop during a service pauses it', ps);
+    await closeShop(p);
+    ok(await p.evaluate(() => document.getElementById('pauseBtn').classList.contains('on')), 'after the shop closes, the service waits for Resume');
+    await p.click('#resumeBtn'); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => !document.getElementById('pauseBtn').classList.contains('on')), 'Resume starts the service again');
     ok(errs.length === 0, 'no page errors', errs);
     await c.close();
   }

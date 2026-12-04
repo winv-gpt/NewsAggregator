@@ -2863,7 +2863,7 @@ function setPaused(on, why){
   const b = $('pauseBtn');
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Resume service' : 'Pause service');
   if (why === 'reset') return;
-  if (on){ sel = -1; render(); say(why === 'away' ? 'Welcome back! I held the plates while you were away.' : 'Break time. I will hold the plates until you are back.', 'neutral', true); $('resumeBtn').focus({preventScroll:true}); }
+  if (on){ sel = -1; render(); say(why === 'away' ? 'Welcome back! I held the plates while you were away.' : why === 'shop' ? 'Take your time in the shop. I will hold the plates until you are back.' : 'Break time. I will hold the plates until you are back.', 'neutral', true); $('resumeBtn').focus({preventScroll:true}); }
   else say('Back to work! The orders are up again.', 'happy', true);
   track(on ? 'pause' : 'resume', where());
 }
@@ -4453,6 +4453,7 @@ function copyText(text, ok, onOk){
   try { navigator.clipboard.writeText(text).then(() => { toast(ok); if (onOk) onOk(); }, fallback); } catch (e) { fallback(); }
 }
 function openShop(reason, need){
+  if (svc && svc.started && G && !G.done && !G.failed) setPaused(true, 'shop');   // a running service pauses; Resume brings it back
   $('shopTitle').textContent = reason === 'wasabi' ? 'You are out of wasabi' : reason === 'hints' ? 'You are out of hints' : reason === 'till' ? 'The till needs ' + yen(need || 0) + ' more' : 'Shop';
   renderShop(reason); openSheet('sheetShop');
   if (reason === 'till') setTimeout(() => $('tillHead').scrollIntoView({block:'start', behavior:reduceMotion ? 'auto' : 'smooth'}), 80);
@@ -4567,6 +4568,8 @@ function bind(){
     track('sound_' + (!S.sound ? 'off' : S.music === false ? 'effects_only' : 'on'), '');
   });
   document.addEventListener('visibilitychange', () => setTimeout(musicSync, 250));
+  // In the app, sound can start without a tap (a web page has to wait for one), so the music plays from the moment it opens
+  if (APP && APP.platform && APP.platform !== 'web') setTimeout(wakeAudio, 300);
   $('shopBtn').addEventListener('click', () => openShop(''));
   $('shopClose').addEventListener('click', closeSheet);
   $('fishClose').addEventListener('click', closeSheet);

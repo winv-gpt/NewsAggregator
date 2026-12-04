@@ -5,8 +5,9 @@ The files are in this folder:
 
 | File | Where it goes |
 |---|---|
-| `screenshots-6.9in/1-action.png` … `7-book.png` (1290 × 2796) | Version page › Previews and Screenshots › iPhone 6.9" Display, in this order |
-| `app-preview.mp4` (886 × 1920, 29 s, with music) | The same iPhone 6.9" slot, as the App Preview |
+| `screenshots-6.3in/1-action.png` … `7-book.png` (1179 × 2556) | Version page › Previews and Screenshots › the **required** iPhone slot (6.3" display, iPhone 17 Pro size), in this order |
+| `screenshots-6.9in/1-action.png` … `7-book.png` (1290 × 2796) | The iPhone 6.9" Display slot (Pro Max size), in this order |
+| `app-preview.mp4` (886 × 1920, 29 s, with music) | The iPhone 6.9" slot, as the App Preview |
 | `iap-review-screenshot.png` | Review screenshot for any in-app purchase that still asks for one |
 | `app-icon-1024.png` | For reference only: the App Store takes the icon from the build |
 
@@ -143,9 +144,13 @@ Don't select contact info, health, financial info, precise location, contacts, p
 history, sensitive info, or crash data. The app collects none of them. Then press **Publish**.
 
 ### 3.5 The version page (iOS App › 1.0 Prepare for Submission)
-**Previews and Screenshots › iPhone 6.9" Display**
-- Drag in `app-preview.mp4` first, then the 7 screenshots in order (1 to 7). Under "Set poster frame", pick a
-  frame with the full board.
+**Previews and Screenshots**
+Apple needs two iPhone sizes, and each slot only takes its own size ("dimensions are invalid" means the wrong
+folder for that slot):
+- **The required slot (6.3" display, iPhone 17 Pro size):** the 7 screenshots from `screenshots-6.3in`, in
+  order (1 to 7).
+- **iPhone 6.9" Display (Pro Max size):** `app-preview.mp4` first, then the 7 screenshots from
+  `screenshots-6.9in`, in order. Under "Set poster frame", pick a frame with the full board.
 - iPad: none needed (the app is iPhone-only).
 
 **Promotional Text**

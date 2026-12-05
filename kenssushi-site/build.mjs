@@ -23,8 +23,8 @@ const T = {
   EFFECTIVE_DATE: esc(C.effectiveDate),
   YEAR: String(new Date().getFullYear()),
   SUSHI_STAT: stores.length ? 'Play now' : 'Coming soon',
-  SUSHI_STATUS: stores.length ? 'Play now' : 'Coming soon to iPhone and Android',
-  SUSHI_PLAY: storeHtml || '<span class="pill on">Coming soon to iPhone and Android</span>',
+  SUSHI_STATUS: stores.length ? 'Play now' : 'Coming soon to iPhone, iPad and Android',
+  SUSHI_PLAY: storeHtml || '<span class="pill on">Coming soon to iPhone, iPad and Android</span>',
   SUSHI_PLAY_JS: JSON.stringify(storeHtml)
 };
 const fill = (s, file) => s.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => { if (!(k in T)) throw new Error('unknown token ' + m + ' in ' + file); return T[k]; });

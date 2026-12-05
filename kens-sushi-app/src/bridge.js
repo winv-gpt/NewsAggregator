@@ -305,7 +305,7 @@ async function boot(){
     await Promise.all([within(store.recheck(), 25000).catch(() => {}), within(ads.tryLoad(), 25000).catch(() => {})]);
     const C = diag.cloud;
     return [
-      ['App', (platform === 'ios' ? 'iPhone' : platform === 'android' ? 'Android' : platform) + (info ? ' · ' + info.version + ' (' + info.build + ')' : '')],
+      ['App', (platform === 'ios' ? (/iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iPad' : 'iPhone') : platform === 'android' ? 'Android' : platform) + (info ? ' · ' + info.version + ' (' + info.build + ')' : '')],
       ...store.rows(), ...ads.rows(),
       ['Rankings', C.state === 'error' ? 'couldn’t connect: ' + C.error : C.state, C.state !== 'connected'],
       ['Checked', new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC']

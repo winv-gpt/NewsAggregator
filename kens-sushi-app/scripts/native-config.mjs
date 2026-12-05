@@ -1,6 +1,7 @@
 // Store-ready settings for the generated android/ and ios/ projects. Safe to run again: each change is applied once.
 // Run it after `npx cap add android` / `npx cap add ios` (for example after changing the app ID).
-//   - portrait only, iPhone only (it still runs on iPads, so no iPad screenshots are needed)
+//   - iPhone: portrait only. iPad: a full iPad app in every orientation, so it also works in Split View, Slide Over and
+//     Stage Manager windows (the game's layout fits any window size). App Store Connect then asks for iPad screenshots.
 //   - AdMob app IDs (edit ADMOB below)
 //   - light mode only (dark status bar text on the cream background)
 //   - Apple's tracking prompt text, the ad networks list Apple asks for, and the export-compliance answer
@@ -40,7 +41,9 @@ const plistSet = (s, key, xml) => {
 };
 edit('ios/App/App/Info.plist', s => {
   s = plistSet(s, 'UISupportedInterfaceOrientations', '<array>\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t</array>');
-  s = plistSet(s, 'UISupportedInterfaceOrientations~ipad', '<array>\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t\t<string>UIInterfaceOrientationPortraitUpsideDown</string>\n\t</array>');
+  s = plistSet(s, 'UISupportedInterfaceOrientations~ipad', '<array>\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t\t<string>UIInterfaceOrientationPortraitUpsideDown</string>\n\t\t<string>UIInterfaceOrientationLandscapeLeft</string>\n\t\t<string>UIInterfaceOrientationLandscapeRight</string>\n\t</array>');
+  // iPad multitasking needs every orientation and no full-screen lock
+  s = s.replace(/\t<key>UIRequiresFullScreen<\/key>\n\t<(true|false)\/>\n/, '');
   s = plistSet(s, 'GADApplicationIdentifier', '<string>' + ADMOB.ios + '</string>');
   s = plistSet(s, 'NSUserTrackingUsageDescription', '<string>' + TRACKING_TEXT + '</string>');
   s = plistSet(s, 'ITSAppUsesNonExemptEncryption', '<false/>');
@@ -51,7 +54,8 @@ edit('ios/App/App/Info.plist', s => {
   s = plistSet(s, 'SKAdNetworkItems', '<array>\n\t\t<dict>\n\t\t\t<key>SKAdNetworkIdentifier</key>\n\t\t\t<string>cstr6suwn9.skadnetwork</string>\n\t\t</dict>\n\t</array>');
   return s;
 });
-edit('ios/App/App.xcodeproj/project.pbxproj', s => s.replace(/TARGETED_DEVICE_FAMILY = "1,2";/g, 'TARGETED_DEVICE_FAMILY = 1;'));
+// iPhone and iPad (1 = iPhone, 2 = iPad)
+edit('ios/App/App.xcodeproj/project.pbxproj', s => s.replace(/TARGETED_DEVICE_FAMILY = (1|"1");/g, 'TARGETED_DEVICE_FAMILY = "1,2";'));
 
 // Japanese: the tracking prompt's text, as a localized InfoPlist.strings the App target copies into the app.
 if (existsSync(join(ROOT, 'ios/App/App'))) {

@@ -22,7 +22,10 @@ The web game wrapped with [Capacitor](https://capacitorjs.com), the same code fo
   - Android: targets API 36; exact-alarm permission removed, because Google Play only allows it for alarm and
     calendar apps.
   - iOS: Swift Package Manager, with no CocoaPods needed.
-  - Both: portrait only, iPhone-only on iOS, icons and launch screens generated.
+  - iOS: iPhone and iPad. Portrait on iPhone; every orientation on iPad, so it also works in Split View, Slide Over
+    and Stage Manager windows. On wide screens the side column scrolls on its own, so the board stays in view.
+  - Android: portrait.
+  - Both: icons and launch screens generated.
 - **Shop and ads check.** Shop › "Shop or ads not working?" shows what the store and AdMob answered: products
   found or missing, store and ad errors, a test ad load, tracking, consent, rankings and whether the music loaded.
 - **Safe areas.** The top bar, sheets and board stay clear of the Dynamic Island and the home bar. iOS runs in
@@ -126,7 +129,7 @@ to recheck the app (it needs Playwright).
 | `src/bridge.js` | Connects the game to the phone: saves, purchases, ads, rankings, share, back button |
 | `app-config.js` | Your keys and links |
 | `scripts/build-web.mjs` | Builds `www/` (what goes inside the app) |
-| `scripts/native-config.mjs` | Store settings for the native projects (orientation, AdMob IDs, tracking text, Japanese, …) |
+| `scripts/native-config.mjs` | Store settings for the native projects (iPhone and iPad, orientations, AdMob IDs, tracking text, Japanese, …). `npm run sync` runs it every time |
 | `scripts/subset_fonts.py` | Cuts the fonts down to the game's characters |
 | `firestore.rules` | Security rules for the rankings database |
 | `assets/` | Icon and launch screen art (`npm run assets` makes every size). `icon-only.png` is the iOS and legacy Android icon; `icon-foreground.png` and `icon-background.png` are the Android adaptive layers (the foreground keeps the art inside a circle mask) |

@@ -23,7 +23,7 @@ launch day. `contact-sheet.png` shows the grid that way, as a rainbow:
 ## 01 · Now open (`post-01-now-open.png`)
 
 Ken's Sushi is open! Match two tiles of the same fish, and Chef Ken turns them into nigiri for the customers at
-his counter. A cozy tile-matching game for iPhone. Free on the App Store (with optional in-app purchases), link in bio.
+his counter. A cozy tile-matching game for iPhone and iPad. Free on the App Store (with optional in-app purchases), link in bio.
 
 #kenssushi #sushi #cozygames #puzzlegame #tilematching #mobilegames #iosgames #indiegame #newgame
 

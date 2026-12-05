@@ -10,6 +10,8 @@
 //     and the board all stay clear of them.
 //  E. A first launch where those insets arrive after the board was first fitted: the board re-fits, so the bottom
 //     tools stay on screen.
+//  F. iPad: portrait, landscape, Split View and Slide Over widths, and turning the iPad mid-service: the board and the
+//     bottom tools fit every size, and the board re-fits when the window changes.
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
 const WWW = path.join(__dirname, '..', 'www');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain' };
@@ -312,6 +314,57 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     await p.evaluate(() => { const d = document.createElement('div'); d.id = 'lateLine'; d.style.height = '48px'; const t = document.getElementById('tray'); t.parentNode.insertBefore(d, t); });
     await p.waitForTimeout(300);
     ok(await hud() <= 852 - 34, 'something above the board grows: the tools stay on screen', await hud());
+    ok(errs.length === 0, 'no page errors', errs);
+    await c.close();
+  }
+
+  // ---------- F. iPad: both orientations, Split View and Slide Over widths, turning the iPad mid-service ----------
+  // The app runs on iPad in every orientation and in multitasking windows, so the board and the bottom tools must fit
+  // whatever size the window is, and re-fit when it changes.
+  console.log('F. iPad: orientations, multitasking windows, rotation');
+  {
+    const IPAD = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+    const c = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, userAgent: IPAD }), p = await c.newPage(), errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    await p.route('**/app-config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.KEN_CONFIG = {links: {}, revenuecat: {}, admob: {test: true}, firebase: null};' }));
+    // an iPad's status bar (24 px) and home bar (20 px)
+    await p.route(base, async r => { const res = await r.fetch(); let body = await res.text();
+      body = body.replace('--sat:env(safe-area-inset-top,0px)', '--sat:24px').replace('--sab:env(safe-area-inset-bottom,0px)', '--sab:20px');
+      r.fulfill({ response: res, body }); });
+    await p.goto(base); await p.waitForTimeout(2500); await clearSheets(p);
+    if (await p.evaluate(() => { const c = document.getElementById('introCover'); return c && !c.hidden && getComputedStyle(c).display !== 'none'; })){ await p.tap('#introGo'); await p.waitForTimeout(1500); }
+    const geo = () => p.evaluate(() => {
+      const bd = document.getElementById('board'), b = bd.getBoundingClientRect(), h = document.getElementById('hud').getBoundingClientRect(), belt = document.getElementById('belt').getBoundingClientRect();
+      const plates = [...document.querySelectorAll('#belt > *')].map(e => e.getBoundingClientRect()).filter(r => r.width);
+      return { boardL: Math.round(b.left), boardR: Math.round(b.right), boardW: Math.round(b.width), tile: Math.round(parseFloat(getComputedStyle(bd).getPropertyValue('--tw'))), hudBottom: Math.round(h.bottom),
+        overflowX: document.documentElement.scrollWidth > innerWidth + 1, platesOff: plates.filter(r => r.left < belt.left - r.width || r.right > belt.right + r.width).length };
+    });
+    const SIZES = [[820, 1180, 'iPad Air, portrait', 100], [1180, 820, 'iPad Air, landscape', 60], [744, 1133, 'iPad mini, portrait', 100], [1133, 744, 'iPad mini, landscape', 50],
+      [1032, 1376, 'iPad Pro 13", portrait', 90], [1376, 1032, 'iPad Pro 13", landscape', 90], [507, 1180, 'Split View, half the screen', 60], [375, 1180, 'Slide Over', 50], [320, 820, 'Split View, a third of landscape', 40]];
+    for (const [w, h, what, minTile] of SIZES){
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(600);
+      const g = await geo();
+      ok(!g.overflowX && g.boardL >= 0 && g.boardR <= w && g.hudBottom <= h - 20 && g.tile >= minTile && !g.platesOff, `${what} (${w}×${h}): board and tools fit, tiles ${g.tile} px`, g);
+    }
+    // turning the iPad mid-service: portrait -> landscape -> portrait, with the service running
+    await p.setViewportSize({ width: 820, height: 1180 }); await p.waitForTimeout(4000);
+    const p1 = await geo();
+    await p.setViewportSize({ width: 1180, height: 820 }); await p.waitForTimeout(600);
+    const l = await geo();
+    await p.setViewportSize({ width: 820, height: 1180 }); await p.waitForTimeout(600);
+    const p2 = await geo();
+    ok(l.hudBottom <= 800 && !l.platesOff && p2.tile === p1.tile && p2.hudBottom <= 1160 && !p2.platesOff, 'turned mid-service: the board re-fits each way and the plates stay on the belt', { portrait: p1.tile, landscape: l.tile, back: p2.tile });
+    ok(p1.boardW >= 700, 'iPad portrait: the board uses the wider play column', p1.boardW);
+    // landscape: the side column (today's catch, rankings, station, fish book) scrolls on its own beside the board
+    await p.setViewportSize({ width: 1180, height: 820 }); await p.waitForTimeout(600);
+    const sd = await p.evaluate(() => { const sd = document.querySelector('.side'), b0 = document.getElementById('board').getBoundingClientRect().top;
+      sd.scrollTop = sd.scrollHeight; const r = sd.getBoundingClientRect();
+      return { own: sd.scrollHeight > sd.clientHeight + 4 && sd.scrollTop > 0, bottom: Math.round(r.bottom), boardStays: Math.round(document.getElementById('board').getBoundingClientRect().top - b0) === 0 }; });
+    ok(sd.own && sd.bottom <= 820 && sd.boardStays, 'iPad landscape: the side column scrolls on its own and the board stays in view', sd);
+    await p.setViewportSize({ width: 820, height: 1180 }); await p.waitForTimeout(400);
+    // the silent-mode tip (shown where the web view can't play through Silent Mode) names the iPad
+    const tip = await p.evaluate(() => { const t = [...document.querySelectorAll('.toast, #toast')].map(e => e.textContent).join(' '); return t; });
+    if (/silent/i.test(tip)) ok(/iPad/.test(tip) && !/iPhone/.test(tip), 'the silent-mode tip says iPad', tip);
     ok(errs.length === 0, 'no page errors', errs);
     await c.close();
   }

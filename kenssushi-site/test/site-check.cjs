@@ -42,7 +42,7 @@ const fails = [], ok = (c, what, got) => { console.log((c ? '  ok   ' : '  FAIL 
   ok(lantern.join('|') === 'Coming later|Coming later|Coming later|Coming soon|Coming later', 'game statuses on the note', lantern);
   await p.click('.line.live'); await p.waitForTimeout(600);
   const sheet = await p.evaluate(() => { const d = document.querySelector('[role="dialog"]:not([hidden]), dialog[open]'); return d ? d.innerText : ''; });
-  ok(/Coming soon to iPhone and Android/.test(sheet) && !/prototype/i.test(sheet), 'Ken’s Sushi card says it’s coming soon', (sheet.match(/Coming soon[^\n]*/) || ['(not found)'])[0]);
+  ok(/Coming soon to iPhone, iPad and Android/.test(sheet) && !/prototype/i.test(sheet), 'Ken’s Sushi card says it’s coming soon', (sheet.match(/Coming soon[^\n]*/) || ['(not found)'])[0]);
   if (shotDir) await p.screenshot({ path: path.join(shotDir, 'site-home-sheet.png') });
   const txt = fs.readFileSync(path.join(PUB, 'app-ads.txt'), 'utf8');
   ok(/^#|google\.com, pub-\d+, DIRECT, f08c47fec0942fa0/.test(txt), 'app-ads.txt is valid', txt.trim());

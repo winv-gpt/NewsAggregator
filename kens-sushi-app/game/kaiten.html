@@ -644,6 +644,10 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 /* the level area never scrolls or zooms: a drag on the board stays on the board */
 /* App mode (the store app sets window.KEN_APP): prototype-only parts hide, app-only parts show */
 html.in-app [data-proto]{display:none!important}
+/* iPad and other tablets: the play column grows, so the tiles use the extra room instead of leaving empty wood */
+@media (min-width:700px){html.in-app .stack.wide{width:min(100%,760px)}}
+/* iPad landscape and the 13-inch iPad: the side column scrolls on its own, so the board stays in view (fitSide sets its height) */
+@media (min-width:920px){html.in-app .side{position:sticky;top:6px;overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 28px;margin:-2px -6px 0;scrollbar-width:none}html.in-app .side::-webkit-scrollbar{display:none}}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .phead .eyebrow.tight .eb-r{display:none}
 :lang(ja) .eb-r{display:none}
@@ -2220,6 +2224,7 @@ const JA_TEXT = {
 "Your best service today goes on the board.":"今日のあなたの最高の営業がランキングに載ります。",
 "Your best streak last service was {1}.":"前回の営業の最高連続は{1}でした。",
 "Your iPhone may be on silent.":"iPhoneが消音モードになっているかもしれません。",
+"Your iPad may be on silent.":"iPadが消音モードになっているかもしれません。",
 "Your league’s last hours":"リーグ戦の残りわずか",
 "Your takings and league place don’t change.":"売上やリーグの順位は変わりません。",
 "Your takings and league stay as earned.":"売上とリーグの順位はそのままです。",
@@ -3471,7 +3476,8 @@ function musicSync(){
     }
   }
 }
-const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IPAD = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   // iPadOS reports a Mac
+const IOS = /iPhone|iPod/.test(navigator.userAgent) || IPAD;
 let audioTapped = false;
 function wakeAudio(e){
   if (e && e.type && !audioTapped){ audioTapped = true; audioTrace('first tap'); }
@@ -3481,7 +3487,7 @@ function wakeAudio(e){
   if (!a) return;
   if (a.primed){ musicSync(); return; }
   try { const b = a.createBufferSource(); b.buffer = a.createBuffer(1, 1, 22050); b.connect(a.destination); b.start(0); a.primed = true; } catch (e) {}
-  if (IOS && !navigator.audioSession && !S.iosSoundTold){ S.iosSoundTold = 1; save(); toast('No sound? Your iPhone may be on silent. Turn Silent Mode off in Control Center.'); }
+  if (IOS && !navigator.audioSession && !S.iosSoundTold){ S.iosSoundTold = 1; save(); toast('No sound? Your ' + (IPAD ? 'iPad' : 'iPhone') + ' may be on silent. Turn Silent Mode off in Control Center.'); }
   setTimeout(musicSync, 60);
 }
 function tone(freq, t0, dur, type, vol, to){
@@ -4044,7 +4050,16 @@ function layoutBoard(force){
 let refitQ = 0;
 function refitBoard(){
   if (refitQ) return;
-  refitQ = requestAnimationFrame(() => { refitQ = 0; if (layoutBoard() && svc) positionPlates(); });
+  refitQ = requestAnimationFrame(() => { refitQ = 0; fitSide(); if (layoutBoard() && svc) positionPlates(); });
+}
+// In the app on wide screens (iPad landscape, the 13-inch iPad) the side column is as tall as the space under the header,
+// and scrolls on its own beside the board (see the .side rule).
+function fitSide(){
+  const sd = document.querySelector('.side'); if (!sd) return;
+  if (!document.documentElement.classList.contains('in-app') || innerWidth < 920){ if (sd.style.maxHeight) sd.style.maxHeight = ''; return; }
+  const pr = $('vhProbe'), vh = pr.offsetHeight || innerHeight, sab = parseFloat(getComputedStyle(pr).paddingBottom) || 0;
+  const top = sd.getBoundingClientRect().top + scrollY, h = Math.max(320, Math.floor(vh - top - sab - 6)) + 'px';
+  if (sd.style.maxHeight !== h) sd.style.maxHeight = h;
 }
 
 // ---------- Matching pairs ----------
@@ -6044,7 +6059,7 @@ function bind(){
   });
   let lastW = 0;
   if (window.ResizeObserver) new ResizeObserver(() => { const w = $('stack').clientWidth; if (w === lastW) return; lastW = w; layoutBoard(); if (svc) positionPlates(); }).observe($('stack'));
-  window.addEventListener('resize', () => { layoutBoard(); if (svc) positionPlates(); });
+  window.addEventListener('resize', () => { fitSide(); layoutBoard(); if (svc) positionPlates(); });
   // the level line's room changes with the mood badge, the screen width and the fonts arriving
   if (window.ResizeObserver) new ResizeObserver(() => fitEyebrow()).observe($('eyebrow'));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitEyebrow);

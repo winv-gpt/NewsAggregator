@@ -8,6 +8,7 @@ The files are in this folder:
 | `screenshots-6.3in/1-action.png` … `7-book.png` (1179 × 2556) | Version page › Previews and Screenshots › the **required** iPhone slot (6.3" display, iPhone 17 Pro size), in this order |
 | `screenshots-6.9in/1-action.png` … `7-book.png` (1290 × 2796) | The iPhone 6.9" Display slot (Pro Max size), in this order |
 | `app-preview.mp4` (886 × 1920, 29 s, with music) | The iPhone 6.9" slot, as the App Preview |
+| `screenshots-ipad-13in/1-action.png` … `7-book.png` (2064 × 2752) | The iPad 13" Display slot, in this order (the app runs on iPad too) |
 | `creative-asset-5244x2950.png` | Version page › Product Page Information › **Header** (iOS 27) |
 | `search-results-3840x2560.png` | Version page › Product Page Information › **Search Results** (iOS 27) |
 | `iap-review-screenshot.png` | Review screenshot for any in-app purchase that still asks for one |
@@ -56,7 +57,18 @@ npm install
 npm run sync
 ```
 The last lines should say **Ads: Google test ads**. That's right for a TestFlight test build.
-`git pull` doesn't touch the Xcode project file, so your signing, `-ObjC` and build number stay as you set them.
+**If `git pull` stops** with *"Your local changes to the following files would be overwritten by merge: …
+project.pbxproj"*: that's the Xcode project file. It holds your signing, `-ObjC` and build number, and updates
+change it too (the app now also builds for iPad). Keep your settings and take the update with these three lines
+instead of `git pull`, then carry on from `cd kens-sushi-app`:
+```
+git stash
+git pull
+git stash pop
+```
+If `git stash pop` reports a conflict, run `git checkout HEAD -- kens-sushi-app/ios/App/App.xcodeproj/project.pbxproj`
+and `git stash drop`, then set the Team, `-ObjC` and Build again in Xcode. `npm run sync` puts the app's own Xcode
+settings back each time (iPad support, orientations, the tracking text), so you never set those by hand.
 
 Then, in Xcode:
 1. **Once only: add the privacy manifest.** In the left sidebar, right-click the yellow **App** folder ›
@@ -64,10 +76,12 @@ Then, in Xcode:
    **Add**. Apple needs it to accept uploads: it says why the app's settings storage and file plugins use the
    APIs Apple asks about. After this it stays in the project.
 2. Select the **App** target › **General**, and raise **Build** by one (every upload needs a higher number than the last).
+   Under **Supported Destinations** you should see **iPhone** and **iPad**.
 3. At the top, choose **Any iOS Device (arm64)**, then **Product › Archive**.
 4. In the Organizer: **Distribute App › App Store Connect › Distribute**.
 5. About 10–30 minutes later, the build appears in TestFlight. Install it on your iPhone: it should have the new
-   icon (the tuna tile with salmon and tuna nigiri on hinoki wood).
+   icon (the tuna tile with salmon and tuna nigiri on hinoki wood). If you have an iPad, install it there too and
+   turn it sideways: on iPad the game works in every orientation, and in Split View and Stage Manager windows.
 
 **If the build still shows the old indigo icon**, the archive was made without the hinoki icon:
 - In Terminal, in `kens-sushi-app`, run `git log -1 --format=%h -- ios/App/App/Assets.xcassets`. It should print
@@ -167,13 +181,16 @@ unless at least one data type says it's used for tracking.
 
 ### 3.5 The version page (iOS App › 1.0 Prepare for Submission)
 **Previews and Screenshots**
-Apple needs two iPhone sizes, and each slot only takes its own size ("dimensions are invalid" means the wrong
-folder for that slot):
+Apple needs two iPhone sizes and, because the app runs on iPad, one iPad size. Each slot only takes its own size
+("dimensions are invalid" means the wrong folder for that slot):
 - **The required slot (6.3" display, iPhone 17 Pro size):** the 7 screenshots from `screenshots-6.3in`, in
   order (1 to 7).
 - **iPhone 6.9" Display (Pro Max size):** `app-preview.mp4` first, then the 7 screenshots from
   `screenshots-6.9in`, in order. Under "Set poster frame", pick a frame with the full board.
-- iPad: none needed (the app is iPhone-only).
+- **iPad 13" Display:** the 7 screenshots from `screenshots-ipad-13in`, in order. App Store Connect uses them for
+  the smaller iPads too. They show the iPad layout, with the board on the left and the side column on the right.
+  An iPad preview video is optional.
+- App Review also tries the app on an iPad, so it's worth a quick play on one first if you can (see 1.2).
 
 **Product Page Information (Header and Search Results)**
 New in iOS 27: a wide picture at the top of the product page and on the app's search result. They're optional

@@ -2560,6 +2560,7 @@ function startI18n(lang){
 }
 // The device's language decides (on iOS, its language list or the app's own Language setting; iOS reports ja only
 // because Info.plist lists it), unless the player picked the other language in the row at the bottom of the page.
+// Saved as 'en' or 'ja' (the player's pick) or 'auto' (follow the device, also when nothing is saved).
 const LANG_KEY = 'kens-sushi-lang';
 function deviceLang(){
   const l = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase();
@@ -2570,15 +2571,20 @@ function pickLang(){
   try { v = localStorage.getItem(LANG_KEY) || ''; } catch (e) {}
   return v === 'en' || v === 'ja' ? v : deviceLang();
 }
+let langSwitching = false;
 function bindLang(){
   document.querySelectorAll('.langbtn').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
     b.addEventListener('click', () => {
-      if (b.dataset.lang === LANG) return;
-      // choosing the device's own language clears the choice, so the game goes on following the device
-      try { if (b.dataset.lang === deviceLang()) localStorage.removeItem(LANG_KEY); else localStorage.setItem(LANG_KEY, b.dataset.lang); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+      if (b.dataset.lang === LANG || langSwitching) return;
+      langSwitching = true;
+      // choosing the device's own language saves 'auto', so the game goes on following the device. It's saved rather
+      // than removed: the app restores missing keys from its own copy of the storage, which would bring an old pick back.
+      try { localStorage.setItem(LANG_KEY, b.dataset.lang === deviceLang() ? 'auto' : b.dataset.lang); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
       track('language', b.dataset.lang);
-      location.reload();
+      // in the app, wait (briefly) for that copy to be saved before reloading
+      const saved = APP && APP.saveNow ? Promise.resolve().then(APP.saveNow).catch(() => {}) : Promise.resolve();
+      Promise.race([saved, new Promise(r => setTimeout(r, 1500))]).then(() => location.reload());
     });
   });
 }

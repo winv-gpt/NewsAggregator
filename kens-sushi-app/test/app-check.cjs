@@ -12,6 +12,8 @@
 //     tools stay on screen.
 //  F. iPad: portrait, landscape, Split View and Slide Over widths, and turning the iPad mid-service: the board and the
 //     bottom tools fit every size, and the board re-fits when the window changes.
+//  G. The Language row on an English and a Japanese phone: every tap switches, back and forth, even when the app's
+//     own storage is slow to save.
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
 const WWW = path.join(__dirname, '..', 'www');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain' };
@@ -365,6 +367,36 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
     // the silent-mode tip (shown where the web view can't play through Silent Mode) names the iPad
     const tip = await p.evaluate(() => { const t = [...document.querySelectorAll('.toast, #toast')].map(e => e.textContent).join(' '); return t; });
     if (/silent/i.test(tip)) ok(/iPad/.test(tip) && !/iPhone/.test(tip), 'the silent-mode tip says iPad', tip);
+    ok(errs.length === 0, 'no page errors', errs);
+    await c.close();
+  }
+
+  // ---------- G. the Language row, both ways, when app storage is slow to save ----------
+  // A native save takes a moment and is lost if the page reloads first. The game used to delete its language choice
+  // when the player picked the device's own language, and the app's restore then brought the old choice back.
+  console.log('G. Language row: switch and switch back, on an English and a Japanese phone');
+  for (const device of ['en-US', 'ja-JP']){
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: device }), p = await c.newPage(), errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    await p.route('**/app-config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.KEN_CONFIG = {links: {}, revenuecat: {}, admob: {test: true}, firebase: null};' }));
+    await c.addInitScript(() => {
+      // app storage that survives a reload, and only keeps a save that finished before the page went away
+      const prefs = JSON.parse(sessionStorage.getItem('prefs') || '{}'), no = async () => ({});
+      const set = async ({ key, value }) => new Promise(r => setTimeout(() => { prefs[key] = value; sessionStorage.setItem('prefs', JSON.stringify(prefs)); r(); }, 60));
+      window.__kenTestPlugins = { platform: 'ios',
+        Preferences: { get: async ({ key }) => ({ value: prefs[key] == null ? null : prefs[key] }), set },
+        App: { addListener: () => Promise.resolve({ remove() {} }), minimizeApp: no }, Share: { share: no }, InAppReview: { requestReview: no }, Filesystem: { writeFile: async () => ({ uri: '' }) },
+        Purchases: { configure: no, getProducts: async () => ({ products: [] }), getCustomerInfo: async () => ({ customerInfo: { entitlements: { active: {} } } }), addCustomerInfoUpdateListener: no, restorePurchases: no },
+        AdMob: { initialize: no, requestConsentInfo: async () => ({ status: 'NOT_REQUIRED' }), trackingAuthorizationStatus: async () => ({ status: 'authorized' }), addListener: () => Promise.resolve({ remove() {} }), prepareRewardVideoAd: no, prepareInterstitial: no } };
+    });
+    const lang = () => p.evaluate(() => document.documentElement.lang);
+    const tap = async l => { await clearSheets(p); await Promise.all([p.waitForEvent('load', { timeout: 8000 }).catch(() => {}), p.click('.langbtn[data-lang="' + l + '"]')]); await p.waitForTimeout(2000); };
+    await p.goto(base); await p.waitForTimeout(2000);
+    const own = device.slice(0, 2), other = own === 'ja' ? 'en' : 'ja', seen = [await lang()];
+    await tap(other); seen.push(await lang());
+    await tap(own); seen.push(await lang());
+    await tap(other); seen.push(await lang());
+    ok(seen.join(' ') === [own, other, own, other].join(' '), (own === 'ja' ? 'Japanese' : 'English') + ' phone: starts in its own language, and every tap switches', seen);
     ok(errs.length === 0, 'no page errors', errs);
     await c.close();
   }

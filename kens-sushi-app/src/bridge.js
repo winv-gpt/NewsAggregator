@@ -44,6 +44,9 @@ const diag = { store: { state: 'off' }, ads: { state: 'off' }, cloud: { state: '
 // The game keeps its save in localStorage. iOS may clear a web view's storage when the phone runs low on space,
 // so every change is mirrored into the app's own storage (Preferences), and restored from there on launch.
 const MIRROR = 'ken.localStorage';
+// Copies the storage now; resolves once the app has saved it. The game waits for this before reloading the page
+// (the language switch), because the restore below would otherwise bring back what the copy hadn't caught yet.
+let saveNow = async () => {};
 async function restoreSaves(){
   try {
     const { value } = await Preferences.get({ key: MIRROR });
@@ -57,13 +60,15 @@ async function restoreSaves(){
     clearTimeout(t); t = 0;
     const all = {};
     for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); all[k] = localStorage.getItem(k); }
-    Preferences.set({ key: MIRROR, value: JSON.stringify(all) }).catch(() => {});
+    return Preferences.set({ key: MIRROR, value: JSON.stringify(all) }).catch(() => {});
   };
+  saveNow = persist;
   const later = () => { if (!t) t = setTimeout(persist, 400); };
   const set = Storage.prototype.setItem, del = Storage.prototype.removeItem;
   Storage.prototype.setItem = function (k, v){ set.call(this, k, v); if (this === localStorage) later(); };
   Storage.prototype.removeItem = function (k){ del.call(this, k); if (this === localStorage) later(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && t) persist(); });
+  window.addEventListener('pagehide', () => { if (t) persist(); });
 }
 
 // ---------- Purchases (RevenueCat) ----------
@@ -295,7 +300,8 @@ async function boot(){
     links,
     store: makeStore(),
     ads: makeAds(),
-    review: makeReview()
+    review: makeReview(),
+    saveNow: () => saveNow()
   };
   // Shop › "Shop or ads not working?": rows of [label, value, problem?]
   window.KEN_APP.check = async () => {

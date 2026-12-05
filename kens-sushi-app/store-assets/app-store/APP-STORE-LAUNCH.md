@@ -9,6 +9,7 @@ The files are in this folder:
 | `screenshots-6.9in/1-action.png` … `7-book.png` (1290 × 2796) | The iPhone 6.9" Display slot (Pro Max size), in this order |
 | `app-preview.mp4` (886 × 1920, 29 s, with music) | The iPhone 6.9" slot, as the App Preview |
 | `screenshots-ipad-13in/1-action.png` … `7-book.png` (2064 × 2752) | The iPad 13" Display slot, in this order (the app runs on iPad too) |
+| `ja/screenshots-6.3in`, `ja/screenshots-6.9in`, `ja/screenshots-ipad-13in` | The same three slots on the **Japanese** page (3.5b): the game in Japanese, with Japanese captions |
 | `creative-asset-5244x2950.png` | Version page › Product Page Information › **Header** (iOS 27) |
 | `search-results-3840x2560.png` | Version page › Product Page Information › **Search Results** (iOS 27) |
 | `iap-review-screenshot.png` | Review screenshot for any in-app purchase that still asks for one |
@@ -305,8 +306,27 @@ the English page.
 1. **App Information:** at the top right, open the language menu (it shows **English (U.S.)**), choose
    **Add Language › Japanese**, then fill in Name and Subtitle below and **Save**.
 2. **1.0 Prepare for Submission:** switch the same menu to **Japanese** and fill in Promotional Text,
-   Description and Keywords below. The screenshots and preview carry over from English unless you upload Japanese
-   ones. **Save**.
+   Description and Keywords below.
+3. Still in Japanese, under **Previews and Screenshots**, upload the Japanese screenshots, 1 to 7 in order, into
+   the same three slots as in English:
+   - the required 6.3" iPhone slot: `ja/screenshots-6.3in`
+   - iPhone 6.9" Display: `ja/screenshots-6.9in`
+   - iPad 13" Display: `ja/screenshots-ipad-13in`
+
+   They show the game in Japanese, with Japanese captions (the English ones, translated). Leave the App Preview
+   out on the Japanese page: the video shows the game in English. **Save**.
+
+The captions on the Japanese screenshots, for a native speaker's check:
+
+| | English | Japanese headline | Japanese line under it |
+|---|---|---|---|
+| 1 | Match tiles. Serve sushi. | 牌をそろえて、お寿司を握ろう | そろえたペアは、お皿になってレーンを回ります。 |
+| 2 | Take on the omakase | おまかせに挑戦 | 時間内に3皿そろえれば、大きなボーナス。 |
+| 3 | Earn three stars | 星3つを目指そう | お客さん全員に出せたら、ケンも包丁を掲げて大喜び。 |
+| 4 | Upgrade your station | お店を改装しよう | 改装はそれぞれ5段階で、見た目も変わります。最高の賞品はカツの座布団。 |
+| 5 | Climb six weekly leagues | 6つの週間リーグを勝ち上がろう | イワシから大トロまで。毎週日曜、上位20%が昇格します。 |
+| 6 | A new catch every morning | 毎朝、新しい水揚げ | 約3週間ごとに、新しい旬の魚も登場します。 |
+| 7 | Collect every fish | すべての魚を集めよう | 日本近海の魚18種と、旬のあいだだけ出会える旬の魚4種。 |
 
 | Field | Enter |
 |---|---|

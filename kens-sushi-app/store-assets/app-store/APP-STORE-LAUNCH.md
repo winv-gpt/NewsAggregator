@@ -47,36 +47,29 @@ missing in the setup.
    "Consent: error". Players in the EEA and UK see this message before any ad.
 
 ### 1.2 Put the new build on your iPhone
-The app lives on the `claude/relaxed-edison-cqn24r` branch (not on `main`), so check that branch out first:
+The app lives on the `claude/relaxed-edison-cqn24r` branch (not on `main`). Paste this whole block into Terminal
+each time you want a new build:
 ```
-cd ~/Developer/NewsAggregator
-git checkout claude/relaxed-edison-cqn24r
-git pull
-cd kens-sushi-app
-npm install
-npm run sync
+cd ~/Developer/NewsAggregator && git checkout claude/relaxed-edison-cqn24r && git pull --autostash && cd kens-sushi-app && npm install && npm run sync && perl -pi -e 's/(CURRENT_PROJECT_VERSION = )(\d+);/$1.($2+1).";"/e' ios/App/App.xcodeproj/project.pbxproj && echo "Build number: $(grep -m1 -o 'CURRENT_PROJECT_VERSION = [0-9]*' ios/App/App.xcodeproj/project.pbxproj | grep -o '[0-9]*$')" && npx cap open ios
 ```
-The last lines should say **Ads: Google test ads**. That's right for a TestFlight test build.
-**If `git pull` stops** with *"Your local changes to the following files would be overwritten by merge: …
-project.pbxproj"*: that's the Xcode project file. It holds your signing, `-ObjC` and build number, and updates
-change it too (the app now also builds for iPad). Keep your settings and take the update with these three lines
-instead of `git pull`, then carry on from `cd kens-sushi-app`:
-```
-git stash
-git pull
-git stash pop
-```
-If `git stash pop` reports a conflict, run `git checkout HEAD -- kens-sushi-app/ios/App/App.xcodeproj/project.pbxproj`
-and `git stash drop`, then set the Team, `-ObjC` and Build again in Xcode. `npm run sync` puts the app's own Xcode
-settings back each time (iPad support, orientations, the tracking text), so you never set those by hand.
+It gets the latest version, builds the game into the app, raises the build number by one (every upload needs a
+higher one) and opens Xcode. Near the end it says **Ads: Google test ads**, which is right for a TestFlight test
+build. For the App Store build, change `npm run sync` to `npm run release` (see Part 2).
+- `--autostash` sets your own Xcode changes (signing, `-ObjC`, build number) aside, pulls, and puts them back, so
+  updates to the Xcode project file never stop the pull.
+- `npm run sync` puts the app's own Xcode settings back each time (iPad support, orientations, the tracking text),
+  so you never set those by hand.
+- If it ever says *"Applying autostash resulted in conflicts"*, run
+  `git checkout HEAD -- ios/App/App.xcodeproj/project.pbxproj && git stash drop`, set the Team and `-ObjC` again in
+  Xcode, and paste the block again.
 
 Then, in Xcode:
 1. **Once only: add the privacy manifest.** In the left sidebar, right-click the yellow **App** folder ›
    **Add Files to "App"…**, choose `PrivacyInfo.xcprivacy`, check that **App** is ticked under Targets, then
    **Add**. Apple needs it to accept uploads: it says why the app's settings storage and file plugins use the
    APIs Apple asks about. After this it stays in the project.
-2. Select the **App** target › **General**, and raise **Build** by one (every upload needs a higher number than the last).
-   Under **Supported Destinations** you should see **iPhone** and **iPad**.
+2. Select the **App** target › **General**. **Build** should show the number the block printed (no need to change
+   it), and under **Supported Destinations** you should see **iPhone** and **iPad**.
 3. At the top, choose **Any iOS Device (arm64)**, then **Product › Archive**.
 4. In the Organizer: **Distribute App › App Store Connect › Distribute**.
 5. About 10–30 minutes later, the build appears in TestFlight. Install it on your iPhone: it should have the new
@@ -87,7 +80,8 @@ Then, in Xcode:
 - In Terminal, in `kens-sushi-app`, run `git log -1 --format=%h -- ios/App/App/Assets.xcassets`. It should print
   `b1c497b` or a later commit. If it prints something older, run `git pull` (on `claude/relaxed-edison-cqn24r`).
 - In Xcode, open **App › Assets › AppIcon**: it should show the hinoki icon.
-- **Product › Clean Build Folder** (Shift-Cmd-K), raise **Build** by one, then **Archive** and upload again.
+- **Product › Clean Build Folder** (Shift-Cmd-K), paste the block from 1.2 again (it raises **Build**), then
+  **Archive** and upload again.
 - On the iPhone, delete the app before installing the new build from TestFlight. iOS sometimes keeps the old
   home-screen icon after an update until the app is reinstalled or the phone restarts.
 
@@ -125,7 +119,11 @@ Do this once Part 1 shows all 8 products and an ad loading.
    your test device ID; add that ID in **AdMob › Settings › Test devices**.
 2. **The App Store link.** Done: the app's share text links to `https://apps.apple.com/app/id6838255629`
    (Apple ID 6838255629). The link starts working on launch day.
-3. `npm run release`, raise **Build** by one, then **Archive › Distribute** as in 1.2. Submit this build in Part 3.
+3. Paste this block (the same as 1.2, with `npm run release`), then **Archive › Distribute** as in 1.2. Submit this
+   build in Part 3.
+   ```
+   cd ~/Developer/NewsAggregator && git checkout claude/relaxed-edison-cqn24r && git pull --autostash && cd kens-sushi-app && npm install && npm run release && perl -pi -e 's/(CURRENT_PROJECT_VERSION = )(\d+);/$1.($2+1).";"/e' ios/App/App.xcodeproj/project.pbxproj && echo "Build number: $(grep -m1 -o 'CURRENT_PROJECT_VERSION = [0-9]*' ios/App/App.xcodeproj/project.pbxproj | grep -o '[0-9]*$')" && npx cap open ios
+   ```
 
 ---
 

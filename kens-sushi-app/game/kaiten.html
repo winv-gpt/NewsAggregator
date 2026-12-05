@@ -427,6 +427,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 .mt svg{width:92%;height:92%}
 .tools.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tool.pulse{animation:pulse .9s ease-in-out infinite;background:var(--calm-bg);color:var(--calm-fg)}
+.tool.nudge svg{animation:wasabiWiggle .55s ease-in-out 3;transform-origin:50% 85%}
+@keyframes wasabiWiggle{0%,100%{transform:none}20%{transform:translateY(-5px) rotate(-14deg) scale(1.18)}45%{transform:translateY(-2px) rotate(12deg) scale(1.18)}70%{transform:rotate(-6deg) scale(1.06)}}
 .badge.wasabi{background:var(--good)}
 .badge.tea{background:var(--ink-2)}
 .soundpill{padding:7px 10px}
@@ -1065,7 +1067,7 @@ html:not(.in-app) [data-app]{display:none!important}
             <dt>Today’s catch</dt><dd>Every day Captain Kasumi brings in one fish that is in season. It is on every board that day, its tiles and plates carry a red 旬 tag, and it sells for more. Serve one to stamp it in your fish book.</dd>
             <dt>Hint</dt><dd>Ken marks a free pair that serves a waiting customer. If none is free, he marks the pair that digs toward one. The lantern glows when you seem stuck. Out of hints? A short ad lights it.</dd>
             <dt>Wasabi</dt><dd>Customers don’t change their order, so when someone’s fish is stuck under the stack, Ken will point you to wasabi. It serves a customer whose fish is buried first, or else the one who has waited longest: Ken pulls their fish up from under the stack, the pair you can’t reach yet, and hands the plate straight over, so the tiles you can reach stay for the next order. When a customer is about to leave and the tea is gone, a wasabi leaf appears over them: tap it to serve them. Out of wasabi? A short ad gets you one.</dd>
-            <dt>Tea</dt><dd>Ken's teapot holds 2 cups a service, 3 for Ken's Club. A cup tops up one customer's patience by half, once per customer. When someone is running out of patience, a teacup appears over them: tap it to pour. The first cup each service is on the house; after that each cup is a short ad unless you're in the Club.</dd>
+            <dt>Tea</dt><dd>Ken's teapot holds 2 cups a service, 3 for Ken's Club. Tap Tea and Ken pours a cup for whoever has the least time left, topping up their patience by half. When someone is running out of patience, a teacup appears over them: tap it to pour. The first cup each service is on the house; after that each cup is a short ad unless you're in the Club.</dd>
             <dt>Lunch rush</dt><dd>From the second rank on, rushes come in waves. Plates pay more and patience runs short.</dd>
             <dt>Pause</dt><dd>Tap the timer. The board and the orders stay hidden until you resume.</dd>
           </dl>
@@ -2814,6 +2816,12 @@ function tap(i){
   if (!G || G.done || busy || G.gone[i] || openId || paused || introOn) return;
   if (!svc.started) startService();
   if (!isFree(i, P.rel, G.gone)){
+    // a waiting customer's fish that can't be reached: point at the wasabi, which digs exactly this out
+    const f = G.faces[i], seat = svc.started && G.faces.filter((x, j) => x === f && !G.gone[j]).length >= 2 && !reachable(f) && !onTheWay(f) ? svc.seats.find(x => x.cust && x.cust.state === 'wait' && x.cust.order === f) : null;
+    if (seat){
+      say('That ' + low(f) + ' is under the stack. Tap Wasabi and I’ll pull it out for seat ' + (svc.seats.indexOf(seat) + 1) + '.', 'worry', true);
+      shakeTile(i); SFX.nope(); nudgeWasabi(); track('wasabi_nudge', FACES[f].name); return;
+    }
     say(P.rel.above[i].some(j => !G.gone[j]) ? 'That tile is covered. Clear the one on top first.' : 'That tile is blocked on both sides. Free its left or right side first.', 'worry', true);
     shakeTile(i); SFX.nope(); return;
   }
@@ -2909,6 +2917,8 @@ function tight(){
   say('Only one pair is open. Wasabi can pull a buried partner out for you.', 'worry', true);
   pulse('wasabiBtn');
 }
+let nudgeT = 0;
+function nudgeWasabi(){ const b = $('wasabiBtn'); if (!b || b.disabled) return; pulse('wasabiBtn'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); clearTimeout(nudgeT); nudgeT = setTimeout(() => b.classList.remove('nudge'), 1800); }
 function pulse(id){ const b = $(id); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); setTimeout(() => b.classList.remove('pulse'), 2700); }
 function shakeTile(i){ const el = tileEls[i].el; if (el.animate && !reduceMotion) el.animate([{transform:'translateX(0)'}, {transform:'translateX(-4px)'}, {transform:'translateX(4px)'}, {transform:'translateX(0)'}], {duration:260}); }
 
@@ -3595,10 +3605,8 @@ function offerTea(target){
   if (!teaLeft()){ say('The teapot is empty for this service.', 'neutral', true); return; }
   const waiting = svc.seats.filter(x => x.cust && x.cust.state === 'wait');
   if (!waiting.length){ say('Nobody is waiting right now. Save the tea for someone in a hurry.', 'neutral', true); return; }
-  const thirsty = waiting.filter(x => !x.cust.tea);
-  if (!thirsty.length){ say('Everyone waiting has had their cup already. One cup each.', 'neutral', true); return; }
-  const seat = tgt && thirsty.includes(tgt) ? tgt : thirsty.reduce((a, b) => (b.cust.left / b.cust.max < a.cust.left / a.cust.max ? b : a));
-  if (!tgt && seat.cust.left / seat.cust.max > .6){ say('Everyone is still patient. Save the tea for someone who needs it.', 'neutral', true); return; }
+  // the cup always goes to whoever has the least time left (or the seat whose teacup was tapped)
+  const seat = tgt && waiting.includes(tgt) ? tgt : waiting.reduce((a, b) => (b.cust.left < a.cust.left ? b : a));
   if (club()) pourTea(seat, 'club');
   else if (!G.teas) pourTea(seat, 'free');
   else showAd('rewarded', null, {label:'Pour the tea', apply:() => pourTea(seat, 'ad')});

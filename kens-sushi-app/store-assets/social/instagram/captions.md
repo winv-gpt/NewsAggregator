@@ -1,11 +1,20 @@
 # Ken's Sushi: Instagram launch set
 
-**Profile picture:** `profile-1080.png` (the app icon; it is made to be cropped to a circle).
+The set uses the same look as the App Store screenshots:
+- each post has its own pastel colour with faint waves, the red KEN'S SUSHI pill, a dark headline and a grey line under it;
+- the art is the game's own hand drawings, shown large as white-edged stickers.
 
-**Grid order.** Instagram puts the newest post at the top left. For the grid to read 01 to 09 from the top left,
-with the launch poster in the top-left corner, post them in reverse: **09 first, 01 last** (they can all go up on
-launch day). Posted 01 first, the grid still works: odd posts are on paper and even posts on indigo, so it is a
-checkerboard either way. `contact-sheet.png` shows the 01-at-top-left version.
+**Profile picture:** `profile-1080.png`, the app icon. It is made to be cropped to a circle.
+
+**Grid order.** Instagram puts the newest post at the top left. To have the grid read 01 to 09 from the top left,
+with the launch poster in the top-left corner, post them in reverse: **09 first, 01 last**. They can all go up on
+launch day. `contact-sheet.png` shows the grid that way, as a rainbow:
+
+| | | |
+|---|---|---|
+| yellow | pink | lavender |
+| aqua | apricot | blue |
+| green | cream | gold |
 
 **Alt text** (Advanced settings › Write alt text) is given for each post.
 
@@ -18,7 +27,7 @@ his counter. A cozy tile-matching game for iPhone. Free on the App Store (with o
 
 #kenssushi #sushi #cozygames #puzzlegame #tilematching #mobilegames #iosgames #indiegame #newgame
 
-*Alt text:* Chef Ken holds up his knife and smiles behind a sushi counter, next to two glowing tuna tiles. Text: Now open. Ken's Sushi. Free on the App Store.
+*Alt text:* Chef Ken smiles and raises his knife in a yellow sunburst. Around him are hand-drawn stickers of a tuna, an octopus, a scallop, a sea bream, a shrimp and a pufferfish. Text: Ken's Sushi is now open. Match two of the same fish, and Chef Ken makes the sushi. Free on the App Store.
 
 ## 02 · Meet Ken (`post-02-meet-ken.png`)
 
@@ -27,7 +36,7 @@ nigiri for the belt. He's glad you stopped by.
 
 #kenssushi #sushichef #sushi #cozygames #puzzlegame #mobilegames #iosgames #indiegame
 
-*Alt text:* Chef Ken, in a white headband, smiles at his cutting board. Text: Meet Ken. Chef Kenichi Haru, "Ken" to everyone in town.
+*Alt text:* Chef Ken, in a white headband, smiles at his cutting board inside a round portrait frame on pink. Five plates of nigiri curve below him, and a mackerel and a golden-eye snapper float above. Text: Meet Chef Ken. Kenichi Haru, "Ken" to everyone in town. Every pair you match, he turns into nigiri.
 
 ## 03 · Meet Katsu (`post-03-meet-katsu.png`)
 
@@ -36,7 +45,7 @@ At level 5, Katsu claims it: Katsu's Cushion is the top prize.
 
 #kenssushi #shibainu #shiba #cozygames #puzzlegame #mobilegames #iosgames #indiegame
 
-*Alt text:* Katsu the Shiba Inu sits on a plum cushion. A gold box reads: Top prize, Katsu's Cushion. Fill the cushion beside Ken. At level 5, Katsu claims it.
+*Alt text:* Katsu the Shiba Inu sits in a gold circle on lavender, above a label reading "Top prize: Katsu's Cushion". Below, four plum cushions numbered 1 to 4 hold a mackerel, sea bream, golden-eye snapper and tuna plush. Text: Meet Katsu. The shop's Shiba Inu. Improve the cushion beside Ken, and at level 5 Katsu claims it.
 
 ## 04 · How to play (`post-04-how-to-play.png`)
 
@@ -45,65 +54,65 @@ who ordered it. Easy to learn, and nice to come back to. Free on the App Store, 
 
 #kenssushi #howtoplay #tilematching #puzzlegame #cozygames #mobilegames #iosgames #indiegame
 
-*Alt text:* Three steps. 1: two matching tuna tiles. 2: Ken with a plate of tuna nigiri. 3: the plate on the belt heading to a customer who ordered tuna.
+*Alt text:* Three steps joined by dotted arrows on aqua. 1: two glowing tuna tiles, "Match two of the same fish". 2: Ken with a plate of tuna nigiri, "Ken makes the nigiri". 3: a customer with a tuna order and the plate in front of them, "Serve it to the customer who ordered it".
 
-## 05 · Maguro (`post-05-maguro.png`)
+## 05 · Collect every fish (`post-05-every-fish.png`)
 
-From Ken's fish book: maguro, 鮪, bluefin tuna. Bluefin tuna can keep their bodies warmer than the water around
-them, which helps them swim fast in cold seas. Every fish in the game comes with a little fact like this.
+Every fish you serve joins Ken's fish book: 18 fish from the coast of Japan, plus four seasonal fish to catch while
+they last. Each one has a little fact, like this one: bluefin tuna can keep their bodies warmer than the water
+around them, which helps them swim fast in cold seas. Which one's your favourite?
 
-#kenssushi #maguro #tuna #sushi #fishfacts #cozygames #puzzlegame #iosgames
+#kenssushi #fishbook #sushi #fishfacts #cozygames #puzzlegame #iosgames #indiegame
 
-*Alt text:* A tuna tile marked 鮪 beside a plate of tuna nigiri. Text: Maguro, bluefin tuna, and the fish fact.
+*Alt text:* A sticker sheet of all 22 hand-drawn sea creatures from the game on apricot, including tuna, sea bream, shrimp, salmon, octopus, sea urchin, squid, flounder, eel, scallop, pufferfish, crab and firefly squid. Text: Collect every fish. 18 fish from the coast of Japan, plus four seasonal fish to catch while they last.
 
 ## 06 · Seasonal fish: Hotaruika (`post-06-seasonal-hotaruika.png`)
 
 Hotaruika, 蛍烏賊, the firefly squid, is one of the seasonal fish. They make their own blue light with tiny glowing
-spots on their arms and body. A new seasonal fish comes in about every three weeks: serve one while it lasts and
-it stays in your fish book.
+spots on their arms and body. A new seasonal fish comes in every three weeks: serve one while it's here and it stays
+in your fish book.
 
 #kenssushi #hotaruika #fireflysquid #seasonal #sushi #cozygames #puzzlegame #iosgames
 
-*Alt text:* A firefly squid tile glowing blue on an indigo background. Text: Seasonal fish, Hotaruika, firefly squid, its fact, and "A new seasonal fish about every three weeks".
+*Alt text:* A firefly squid glows blue in a round night-sea window on pale blue, with its name in red kanji, 蛍烏賊, running down the side and a label reading "Hotaruika, firefly squid". Text: Firefly squid is in season. A new seasonal fish every three weeks. Serve it while it's here to keep it in your fish book.
 
-## 07 · Station improvements (`post-07-station.png`)
+## 07 · Upgrade your station (`post-07-station.png`)
 
 Everything you earn also goes into the till, and the till pays for a better station: the belt, Ken's knife, the
-seats, the lanterns and the noren. Every improvement has five levels, and every level changes how the counter looks, all
-the way to hinoki rails on the belt.
+seats, the lanterns, the noren and the cushion beside Ken. Every improvement has five levels, and every level
+changes how the counter looks. These are its five lanterns, level 1 to level 5.
 
 #kenssushi #sushibar #cozygames #upgrade #puzzlegame #mobilegames #iosgames #indiegame
 
-*Alt text:* The same sushi counter at level 1 and level 5. Level 1 has a steel belt, red stools and red lanterns; level 5 has hinoki rails, gold chairs, gold lanterns, a patterned noren and Katsu beside Ken.
+*Alt text:* Five different paper lanterns hang from a rope above a wooden counter on green. Ken smiles behind the counter next to Katsu, with four plates of nigiri in front. Text: Upgrade your station. Five levels for every upgrade, each with a new look.
 
 ## 08 · Weekly leagues (`post-08-leagues.png`)
 
-Six weekly leagues, named after fish: Iwashi, Saba, Tai, Buri, Maguro and Ōtoro. Each week the top 20% move up a
-league. Ken is cheering you on. Free on the App Store, link in bio.
+Six weekly leagues, named after fish: Iwashi, Saba, Tai, Buri, Maguro and Ōtoro. Every Sunday the top 20% move up
+a league. Ken is cheering you on. Free on the App Store, link in bio.
 
 #kenssushi #leagues #weeklychallenge #cozygames #puzzlegame #mobilegames #iosgames #indiegame
 
-*Alt text:* Six league badges climbing like stairs from Iwashi (sardine) to Ōtoro (fatty tuna), with Ken raising his knife. Text: Weekly leagues, top 20% move up each week.
+*Alt text:* Six coloured steps climb from left to right, each topped by a league badge and its fish: sardines, mackerel, sea bream, yellowtail, tuna, and a gold plate of fatty tuna at the top. Ken raises his knife beside them. Text: Climb six weekly leagues. From Iwashi to Ōtoro. The top 20% move up every Sunday.
 
-## 09 · The golden catch (`post-09-golden-catch.png`)
+## 09 · Golden fish (`post-09-golden-fish.png`)
 
-Now and then a board has a golden fish. Match it and Ken serves it on a gold-leaf plate, and its plates sell for
-three times the price. Keep an eye out for the gold.
+Now and then a board hides a golden fish. Make it for someone who ordered it, and Ken serves it on a gold-leaf plate
+that sells for three times the price. Keep an eye out for the gold. ✨
 
-#kenssushi #goldencatch #sushi #cozygames #puzzlegame #tilematching #iosgames #indiegame
+#kenssushi #goldenfish #sushi #cozygames #puzzlegame #tilematching #iosgames #indiegame
 
-*Alt text:* A gold sea bream tile with sparkles, a plate of nigiri on the counter and a red "3×" seal. Text: The golden catch. Now and then a board has a golden fish. Its plates sell for three times the price.
+*Alt text:* A giant gold shrimp tile shines in a golden sunburst, with a gold plate of shrimp nigiri and a red "×3" seal. Text: Spot a golden fish. Serve it to someone who ordered it, and the plate sells for three times the price.
 
 ---
 
 ## Stories
 
-**`story-01-launch.png`** (launch day): add a **Link sticker** to the App Store page in the empty planks at the
-bottom, or over the hinoki band, but keep it clear of the "Free on the App Store" pill. Suggested sticker text:
-"Play Ken's Sushi".
+**`story-01-launch.png`** (launch day): Ken in the yellow sunburst with the fish around him. Add a **Link sticker**
+to the App Store page right over the "Free on the App Store" pill, since it says the same thing. Suggested sticker
+text: "Play Ken's Sushi".
 
-**`story-02-how-to-play.png`**: post it right after the launch story. A Link sticker fits in the empty indigo
-below the pill.
+**`story-02-how-to-play.png`**: the three steps, on aqua. Post it right after the launch story, which has the link.
 
-Both stories keep the top 250 px and the bottom 340 px free of anything important, because Instagram's own
-buttons cover those areas.
+Both stories keep their text and characters out of the top 250 px and the bottom 340 px, because Instagram's own
+buttons cover those areas. Only the background, confetti and plates go there.

@@ -178,18 +178,17 @@ folder for that slot):
 **Product Page Information (Header and Search Results)**
 New in iOS 27: a wide picture at the top of the product page and on the app's search result. They're optional
 (without one, search shows the screenshots and preview), but they're the first thing people see.
-Both pictures share the look of the screenshots and the Instagram set: pastel waves, and the game's drawings as
-white-edged stickers.
+Both pictures share the look of the screenshots and the Instagram set: pastel waves, a sunburst, and the game's
+drawings as white-edged stickers.
 - **Header** tab: **Upload** (or drag) `creative-asset-5244x2950.png`. It has no lettering: Ken raises his knife in
-  a cream circle with a red ring, at the centre of a sunburst in the screenshots' pastel colours. Six fish sit
-  around him, and the other 16 fish, Katsu and a plate of tuna nigiri are scattered further out.
+  a cream circle with a red ring, with a tuna, an octopus, a sea bream and a shrimp at its edge. Behind him is a
+  sunburst in the screenshots' pastel colours, which fills the wider crops.
 - **Search Results** tab: **Upload** `search-results-3840x2560.png`. It's on the yellow of the first screenshot,
   with white sunburst rays. Ken raises his knife in a cream circle on the left. On the right are the red KEN'S SUSHI
   pill, "Match tiles. Serve sushi." in the screenshots' dark serif, and a glowing pair of tuna tiles with a dotted
-  arrow to the tuna plate. All 22 fish and Katsu frame it. It doesn't repeat the subtitle, which search shows
-  under it anyway.
+  arrow to the tuna plate. It doesn't repeat the subtitle, which search shows under it anyway.
 - Press **Preview** to check the crops. Ken, the lettering, the pair and the plate sit inside Apple's safe area,
-  so every device shows them. The fish frame and Katsu are in the outer band, which only the wider crops show.
+  so every device shows them. Outside it there's only the sunburst, so the wider crops simply show more of it.
 
 **Promotional Text**
 ```

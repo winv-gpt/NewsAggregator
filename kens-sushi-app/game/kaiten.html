@@ -647,7 +647,7 @@ html.in-app [data-proto]{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .phead .eyebrow.tight .eb-r{display:none}
 :lang(ja) .eb-r{display:none}
-.langrow{margin:10px 0 0;font-size:13px;color:var(--ink-2);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.langrow{margin:8px 0 0;font-size:13px;color:var(--ink-2);display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
 .langrow .langbtn{font:inherit;padding:4px 10px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:inherit;cursor:pointer}
 .langrow .langbtn[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .mood{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -1076,7 +1076,6 @@ html:not(.in-app) [data-app]{display:none!important}
             <dt>Pause</dt><dd>Tap the timer. The board and the orders stay hidden until you resume.</dd>
           </dl>
         </details>
-        <p class="langrow" role="group" aria-label="Language"><span>Language</span><button class="langbtn" data-lang="en" type="button" lang="en" data-notr>English</button><button class="langbtn" data-lang="ja" type="button" lang="ja" data-notr>日本語</button></p>
       </div>
     </section>
 
@@ -1181,6 +1180,7 @@ html:not(.in-app) [data-app]{display:none!important}
       </section>
     </aside>
   </main>
+  <footer class="langrow" role="group" aria-label="Language"><span>Language</span><button class="langbtn" data-lang="en" type="button" lang="en" data-notr>English</button><button class="langbtn" data-lang="ja" type="button" lang="ja" data-notr>日本語</button></footer>
 </div>
 
 <div class="scrim" id="scrim" hidden>
@@ -2553,21 +2553,25 @@ function startI18n(lang){
     else r.addedNodes.forEach(i18nTree);
   })).observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS});
 }
-// The saved choice wins; otherwise the device's language decides (iOS reports ja only because Info.plist lists it).
+// The device's language decides (on iOS, its language list or the app's own Language setting; iOS reports ja only
+// because Info.plist lists it), unless the player picked the other language in the row at the bottom of the page.
 const LANG_KEY = 'kens-sushi-lang';
+function deviceLang(){
+  const l = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase();
+  return l.startsWith('ja') ? 'ja' : 'en';
+}
 function pickLang(){
   let v = '';
   try { v = localStorage.getItem(LANG_KEY) || ''; } catch (e) {}
-  if (v === 'en' || v === 'ja') return v;
-  const l = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase();
-  return l.startsWith('ja') ? 'ja' : 'en';
+  return v === 'en' || v === 'ja' ? v : deviceLang();
 }
 function bindLang(){
   document.querySelectorAll('.langbtn').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
     b.addEventListener('click', () => {
       if (b.dataset.lang === LANG) return;
-      try { localStorage.setItem(LANG_KEY, b.dataset.lang); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+      // choosing the device's own language clears the choice, so the game goes on following the device
+      try { if (b.dataset.lang === deviceLang()) localStorage.removeItem(LANG_KEY); else localStorage.setItem(LANG_KEY, b.dataset.lang); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
       track('language', b.dataset.lang);
       location.reload();
     });

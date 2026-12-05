@@ -87,10 +87,12 @@ Then run `npm run sync` and rebuild in Xcode or Android Studio. Run `node test/a
 to recheck the app (it needs Playwright).
 
 ## Languages: English and Japanese
-- **Which language.** A player's own choice wins (the **Language** row under How to play on the home page). With no
-  choice saved, a phone set to Japanese gets Japanese and every other phone gets English. iOS only reports Japanese
-  because `Info.plist` lists it (`CFBundleLocalizations`); `ja.lproj/InfoPlist.strings` holds the Japanese text for
-  Apple's tracking prompt. `scripts/native-config.mjs` sets up both.
+- **Which language.** The device decides: a phone set to Japanese gets Japanese and every other phone gets English.
+  On iOS that's the phone's language list, or the app's own **Language** setting (Settings › Ken's Sushi), which iOS
+  offers because `Info.plist` lists both languages (`CFBundleLocalizations`). A player can pick the other language in
+  the **Language** row at the very bottom of the page; picking the device's own language again clears that choice, so
+  the game goes back to following the device. `ja.lproj/InfoPlist.strings` holds the Japanese text for Apple's
+  tracking prompt. `scripts/native-config.mjs` sets up both.
 - **How it works.** The game is still written in English. In Japanese, every piece of text it shows (and every
   label a screen reader reads, the share picture, the share text and the notifications) is looked up sentence by
   sentence in `JA_TEXT`, inside `game/kaiten.html`. Numbers and fish, league and rank names stand in as `{1}`,

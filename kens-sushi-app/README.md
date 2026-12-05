@@ -86,6 +86,21 @@ with the original fonts from github.com/google/fonts (ofl/shipporiminchob1, zenk
 Then run `npm run sync` and rebuild in Xcode or Android Studio. Run `node test/app-check.cjs` after `npm run build`
 to recheck the app (it needs Playwright).
 
+## Languages: English and Japanese
+- **Which language.** A player's own choice wins (the **Language** row under How to play on the home page). With no
+  choice saved, a phone set to Japanese gets Japanese and every other phone gets English. iOS only reports Japanese
+  because `Info.plist` lists it (`CFBundleLocalizations`); `ja.lproj/InfoPlist.strings` holds the Japanese text for
+  Apple's tracking prompt. `scripts/native-config.mjs` sets up both.
+- **How it works.** The game is still written in English. In Japanese, every piece of text it shows (and every
+  label a screen reader reads, the share picture, the share text and the notifications) is looked up sentence by
+  sentence in `JA_TEXT`, inside `game/kaiten.html`. Numbers and fish, league and rank names stand in as `{1}`,
+  `{2}`… in order, so `"Two {1} nigiri."` covers every fish. Labels made of pieces, such as `"Saba · 鯖"`, are
+  looked up piece by piece.
+- **Adding text.** New English text shows in English until `JA_TEXT` has its Japanese, so nothing breaks. Add a line
+  to `JA_TEXT` with the sentence as the game shows it (numbers and fish names as `{1}`, `{2}`…), then re-cut the
+  fonts (below) so any new kanji are in them.
+
+## Good to know
 ## Good to know
 - **Leagues work out groups on the phone from every player's scores**, as the web page does. That's fine for the
   first few thousand players. Before that, move league grouping to a Firebase Cloud Function so each phone reads
@@ -109,7 +124,7 @@ to recheck the app (it needs Playwright).
 | `src/bridge.js` | Connects the game to the phone: saves, purchases, ads, rankings, share, back button |
 | `app-config.js` | Your keys and links |
 | `scripts/build-web.mjs` | Builds `www/` (what goes inside the app) |
-| `scripts/native-config.mjs` | Store settings for the native projects (orientation, AdMob IDs, tracking text, …) |
+| `scripts/native-config.mjs` | Store settings for the native projects (orientation, AdMob IDs, tracking text, Japanese, …) |
 | `scripts/subset_fonts.py` | Cuts the fonts down to the game's characters |
 | `firestore.rules` | Security rules for the rankings database |
 | `assets/` | Icon and launch screen art (`npm run assets` makes every size). `icon-only.png` is the iOS and legacy Android icon; `icon-foreground.png` and `icon-background.png` are the Android adaptive layers (the foreground keeps the art inside a circle mask) |

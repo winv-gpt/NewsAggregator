@@ -282,6 +282,86 @@ Support: support@kenssushi.com
 
 **Version Release:** "Manually release this version". You then choose the day it goes live after approval.
 
+### 3.5b Japanese listing (optional, recommended)
+The app is in Japanese too, so the Japanese App Store can show a Japanese page. Without one, Japanese players see
+the English page.
+1. **App Information:** at the top right, open the language menu (it shows **English (U.S.)**), choose
+   **Add Language › Japanese**, then fill in Name and Subtitle below and **Save**.
+2. **1.0 Prepare for Submission:** switch the same menu to **Japanese** and fill in Promotional Text,
+   Description and Keywords below. The screenshots and preview carry over from English unless you upload Japanese
+   ones. **Save**.
+
+| Field | Enter |
+|---|---|
+| Name | `ケンズ寿司 Ken's Sushi` |
+| Subtitle | `牌をそろえて、お寿司を握ろう` |
+
+**Promotional Text**
+```
+お店の改装は5段階。ちょうちん、のれん、そしてカツの座布団まで。くつろげる新しいBGMと、約3週間ごとに新しい旬の魚が登場します。
+```
+
+**Description**
+```
+伊勢志摩にあるケン大将の回転寿司屋が開店しました。カウンターはもうお客さんでいっぱいです。
+
+同じ魚の牌を2枚そろえると、お寿司が握れます。そろえたペアはお皿になってレーンを回ります。待ちくたびれる前に、お客さんが注文した魚を出しましょう。注文どおりのお皿を続けて出せば、売上もどんどん上がります。
+
+はじめやすく、奥が深い
+・最初の営業は、ケンが手ほどきしてくれるので必ず成功します。
+・その先は盤面を読む力が勝負。注文されたものを作り、埋もれた魚へ掘り進み、仕込み台に1枠空けておきましょう。
+・混雑タイムやおまかせの注文で、毎回の営業が変わります。
+・見習いから大将まで4つのランク。レベル30を超えると達人レベルが続きます。
+
+毎日なにかが新しい
+・本日の水揚げ：カスミ船長が毎朝新しい魚を届けてくれて、そのお皿は高く売れます。
+・約3週間ごとに新しい旬の魚が登場。旬のうちに出せば、魚図鑑にずっと残ります。次に何が来るかはお楽しみ。
+
+毎週のリーグで競う
+・イワシから大トロまで、6つの週間リーグ。上位20%で昇格です。
+・最高の営業を画像にして、友だちに挑戦しましょう。
+
+すべての魚を集めよう
+・ケンの魚図鑑には18種の魚。すみかや食べ方がわかります。旬の魚も、間に合えば仲間入り。
+・金の魚を見つけたら大チャンス。そのお皿は3倍の値段で売れます。
+
+お店の改装
+・稼いだお金はレジにも貯まります。速いレーン、よく切れる包丁、座り心地のいい席に使いましょう。
+・改装はそれぞれ5段階。レベルごとに、朱塗りから金、檜へとカウンターの見た目が変わります。
+・5種類のちょうちんを集め、のれんを飾り、ケンの隣の座布団をどんどん上等な魚で飾っていくと、最後はカツが座ります。それが最高の賞品です。
+
+困ったときの助っ人
+・急いでいるお客さんにはお茶を。埋もれた魚はわさびで引き出して出せます。ケンにヒントを聞くこともできます。
+
+くつろげるサウンドトラック
+・本物のマリンバ、ビブラフォン、ピアノで演奏した、約3分間くり返さないゆったりした曲。
+・ワンタップで音楽だけをオフにして、効果音は残せます。
+
+ケンズ寿司は基本プレイ無料で、アプリ内課金と広告があります。ケンズクラブ（月額）に入ると広告がなくなり、毎回の営業でお茶が3杯に、お客さんの待ち時間が20%長く、毎日わさび2つ、ランキングの名前の横に金の「鮨」の紋がつきます。
+
+利用規約：https://kenssushi.com/terms/
+プライバシーポリシー：https://kenssushi.com/privacy/
+```
+
+**Keywords**
+```
+回転寿司,麻雀,牌,パズル,マッチ,料理,レストラン,寿司,魚,板前,上海,ソリティア,癒し,脳トレ,ゲーム,カジュアル
+```
+
+**In-app purchase names (optional):** in **Monetization › In-App Purchases** (and **Subscriptions** for Ken's
+Club), open each product, then **App Store Localization › Add › Japanese**:
+
+| Product | Display Name | Description |
+|---|---|---|
+| kens_club_monthly | `ケンズクラブ` | `広告なし、お茶3杯目、毎日わさび2つ` |
+| wasabi_5 | `わさび5つ` | `埋もれた魚を引き出して出せます` |
+| hints_10 | `ヒント10回` | `お客さんに出せるペアに印をつけます` |
+| yen_40k | `改装用 ¥40,000` | `お店の改装に使える円` |
+| yen_250k | `改装用 ¥250,000` | `お店の改装に使える円` |
+| yen_600k | `改装用 ¥600,000` | `お店の改装に使える円` |
+| yen_1500k | `改装用 ¥1,500,000` | `お店の改装に使える円` |
+| starter_pack | `ケンのスターターパック` | `わさび10、ヒント10、ケンズクラブ3日分` |
+
 ### 3.6 Submit
 Press **Add for Review**, then **Submit to App Review**. Review usually takes 1–2 days, and Apple emails you
 either way. If Apple sends questions or a rejection, paste the message to Claude.

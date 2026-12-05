@@ -6,7 +6,9 @@
 //   - Apple's tracking prompt text, the ad networks list Apple asks for, and the export-compliance answer
 //   - no exact-alarm permission on Android (Google Play only allows it for alarm and calendar apps)
 //   - the app's privacy manifest (PrivacyInfo.xcprivacy): add it to the App target in Xcode once (see README)
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+//   - Japanese as a second language: listed in Info.plist (so the game sees ja on Japanese iPhones and the App Store
+//     lists it), with the tracking prompt in Japanese (ja.lproj/InfoPlist.strings, added to the Xcode project here)
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,6 +20,7 @@ const ADMOB = {
   ios: process.env.ADMOB_IOS_APP_ID || 'ca-app-pub-7799816604410900~1611443954'
 };
 const TRACKING_TEXT = 'Ken’s Sushi uses this to show ads that suit you better. The game plays the same either way.';
+const TRACKING_TEXT_JA = 'ケンズ寿司は、あなたに合った広告を表示するためにこれを使います。ゲームの内容はどちらでも変わりません。';
 const edit = (rel, fn) => { const p = join(ROOT, rel); if (!existsSync(p)) { console.log('skip (not found):', rel); return; } const a = readFileSync(p, 'utf8'), b = fn(a); if (a !== b) { writeFileSync(p, b); console.log('updated', rel); } else console.log('ok     ', rel); };
 
 // ---------- Android ----------
@@ -43,11 +46,30 @@ edit('ios/App/App/Info.plist', s => {
   s = plistSet(s, 'ITSAppUsesNonExemptEncryption', '<false/>');
   // The game is drawn in light colours only: keep iOS in light mode so the status bar text (time, battery) stays dark.
   s = plistSet(s, 'UIUserInterfaceStyle', '<string>Light</string>');
+  s = plistSet(s, 'CFBundleLocalizations', '<array>\n\t\t<string>en</string>\n\t\t<string>ja</string>\n\t</array>');
   // Google's own network ID; add the full list from Google's AdMob iOS guide if you use mediation partners.
   s = plistSet(s, 'SKAdNetworkItems', '<array>\n\t\t<dict>\n\t\t\t<key>SKAdNetworkIdentifier</key>\n\t\t\t<string>cstr6suwn9.skadnetwork</string>\n\t\t</dict>\n\t</array>');
   return s;
 });
 edit('ios/App/App.xcodeproj/project.pbxproj', s => s.replace(/TARGETED_DEVICE_FAMILY = "1,2";/g, 'TARGETED_DEVICE_FAMILY = 1;'));
+
+// Japanese: the tracking prompt's text, as a localized InfoPlist.strings the App target copies into the app.
+if (existsSync(join(ROOT, 'ios/App/App'))) {
+  const rel = 'ios/App/App/ja.lproj/InfoPlist.strings', p = join(ROOT, rel), body = '"NSUserTrackingUsageDescription" = "' + TRACKING_TEXT_JA + '";\n';
+  if (existsSync(p) && readFileSync(p, 'utf8') === body) console.log('ok     ', rel);
+  else { mkdirSync(dirname(p), {recursive: true}); writeFileSync(p, body); console.log('updated', rel); }
+}
+edit('ios/App/App.xcodeproj/project.pbxproj', s => {
+  if (s.includes('/* InfoPlist.strings */')) return s;
+  const BF = '4B5E0A1F2C3D4E5F60718291', VG = '4B5E0A1F2C3D4E5F60718292', FR = '4B5E0A1F2C3D4E5F60718293';
+  s = s.replace('/* End PBXBuildFile section */', '\t\t' + BF + ' /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = ' + VG + ' /* InfoPlist.strings */; };\n/* End PBXBuildFile section */');
+  s = s.replace('/* End PBXFileReference section */', '\t\t' + FR + ' /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };\n/* End PBXFileReference section */');
+  s = s.replace('/* End PBXVariantGroup section */', '\t\t' + VG + ' /* InfoPlist.strings */ = {\n\t\t\tisa = PBXVariantGroup;\n\t\t\tchildren = (\n\t\t\t\t' + FR + ' /* ja */,\n\t\t\t);\n\t\t\tname = InfoPlist.strings;\n\t\t\tsourceTree = "<group>";\n\t\t};\n/* End PBXVariantGroup section */');
+  s = s.replace(/(\t\t\t\t504EC3131FED79650016851F \/\* Info\.plist \*\/,\n)/, '$1\t\t\t\t' + VG + ' /* InfoPlist.strings */,\n');
+  s = s.replace(/(isa = PBXResourcesBuildPhase;\n\t\t\tbuildActionMask = \d+;\n\t\t\tfiles = \(\n)/, '$1\t\t\t\t' + BF + ' /* InfoPlist.strings in Resources */,\n');
+  s = s.replace(/(knownRegions = \(\n(?:\t\t\t\t[^\n]*\n)*?)(\t\t\t\);)/, (m, a, b) => (/\bja,/.test(a) ? a : a + '\t\t\t\tja,\n') + b);
+  return s;
+});
 
 // The app's privacy manifest. Capacitor, Cordova, AdMob and RevenueCat bring their own; this one covers the plugins
 // compiled into the app: Preferences reads and writes UserDefaults (CA92.1: the app's own settings) and Filesystem

@@ -4,7 +4,10 @@ The set uses the same look as the App Store screenshots:
 - each post has its own pastel colour with faint waves, the red KEN'S SUSHI pill, a dark headline and a grey line under it;
 - the art is the game's own hand drawings, shown large as white-edged stickers.
 
-**Profile picture:** `profile-1080.png`, the app icon. It is made to be cropped to a circle.
+**Profile picture:** `profile-ken-1080.png`. Chef Ken smiling with his knife raised, in front of a gold sun on indigo
+waves, with a tuna, a sea bream, a shrimp and an octopus around him. It is made for Instagram's round crop: everything
+sits inside the circle, and it still reads at the small sizes (stories ring, comments). Alternatives:
+`profile-ken-red-1080.png` (the same picture on the seal red) and `profile-1080.png` (the app icon).
 
 **Grid order.** Instagram puts the newest post at the top left. To have the grid read 01 to 09 from the top left,
 with the launch poster in the top-left corner, post them in reverse: **09 first, 01 last**. They can all go up on

@@ -14,8 +14,7 @@ itself rather than by Google.
 
 ## 1. Fill in your details
 Open `site.config.mjs` and fill in:
-- **company**: your legal name
-- **address**: your postal address
+- **company**: the name shown as the publisher (now `Ken’s Sushi Game`)
 - **governingLaw**: whose laws apply to the Terms
 
 Then run:
@@ -24,8 +23,8 @@ Then run:
 node build.mjs
 ```
 
-The finished site is in `public/`. Until those three are filled in, the pages show a bracketed reminder such as
-`[Company legal name]`, and every build lists what's still missing.
+The finished site is in `public/`. Until those two are filled in, the pages show a bracketed reminder such as
+`[Publisher name]`, and every build lists what's still missing.
 
 When the app is live, add `appStoreUrl` and `playStoreUrl`. Ken’s Sushi on the home page then switches from
 "Coming soon" to App Store and Google Play buttons. Add `admobPublisherId` to fill in `app-ads.txt`.

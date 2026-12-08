@@ -264,7 +264,7 @@ kaiten,mahjong,tile,match,puzzle,cooking,restaurant,japanese,fish,chef,conveyor,
 | Support URL | `https://kenssushi.com/support/` |
 | Marketing URL | `https://kenssushi.com` (AdMob reads app-ads.txt from here) |
 | Version | The same as **Version** in Xcode › App target › General (build 2 was `1.1`). They must match, or the build can't be picked. |
-| Copyright | `2026 C Vareekasem` |
+| Copyright | `2026 Ken’s Sushi Game` |
 | Routing App Coverage File | leave empty |
 
 **Build:** "Add Build", then pick the release build from Part 2. If asked about encryption: "None of the algorithms mentioned above". The app already declares this.

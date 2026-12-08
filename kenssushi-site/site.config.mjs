@@ -1,12 +1,10 @@
 // kenssushi.com settings. Fill in the empty ones, then run `node build.mjs`; the finished site is in public/.
-// Until company, address and governingLaw are filled in, the pages show a bracketed reminder in their place.
+// Until company and governingLaw are filled in, the pages show a bracketed reminder in their place.
 export default {
   siteUrl: 'https://kenssushi.com',
 
-  // Who publishes the app: the legal name of your business (or your own name if you publish as an individual),
-  // and a postal address. Both appear in the Privacy Policy and Terms of Use.
-  company: 'C Vareekasem',
-  address: '335 Sathorn, Bangkok, 10120, Thailand',
+  // The name shown as the app's publisher: in the Privacy Policy, the Terms of Use and every page footer.
+  company: 'Ken’s Sushi Game',
   // Whose laws govern the Terms of Use, e.g. 'Singapore', 'England and Wales', 'the State of Delaware, USA'.
   governingLaw: 'Thailand',
 

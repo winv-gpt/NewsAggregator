@@ -15,8 +15,7 @@ const stores = [[C.appStoreUrl, 'App Store'], [C.playStoreUrl, 'Google Play']].f
 const storeHtml = stores.map(([u, n]) => '<a class="store-btn" href="' + esc(u) + '" target="_blank" rel="noopener">' + n + '</a>').join('');
 const T = {
   SITE_URL: site,
-  COMPANY: esc(need(C.company, 'Company legal name')),
-  ADDRESS: esc(need(C.address, 'Postal address')),
+  COMPANY: esc(need(C.company, 'Publisher name')),
   GOVERNING_LAW: esc(need(C.governingLaw, 'Country or state whose laws apply')),
   SUPPORT_EMAIL: esc(C.supportEmail),
   PRIVACY_EMAIL: esc(C.privacyEmail),
